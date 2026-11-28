@@ -1,9 +1,10 @@
 # Motor de mejoramiento habitacional (Zenobia Studio)
 
-Producto para institutos provinciales de vivienda (IPV): una línea de microcrédito para refacciones en barrios populares que se sostenga financieramente. Tiene tres vistas en una sola página:
+Producto para institutos provinciales de vivienda (IPV): una línea de microcrédito para refacciones en barrios populares que se sostenga financieramente. Tiene cuatro vistas en una sola página:
 
 - **Para el instituto** (`#instituto`): motor de la línea. Cuota, mora, indexación, cobranza, estructura de capital (filantrópico, público y senior), recupero, fondo revolvente, matriz de estrés mora × inflación y tablero operativo con umbrales.
 - **Suelo** (`#suelo`): regularización negociada en suelo privado, con el esquema de Terra Nova (Brasil). Las familias pagan el lote en cuotas, el propietario cobra una parte en vez de seguir en juicio y el acuerdo se homologa. La vista muestra la caja del regularizador (descalce, recuperación, TIR) y cuántas familias llegan al mes 24 con el lote al día. Ese historial puede pasar al motor como cartera y mora base.
+- **Territorio** (`#territorio`): barrios populares del RENABAP en un mapa (Leaflet), con un índice simple de prioridad, ranking y ficha por barrio (familias, superficie, registro). Las familias del barrio elegido pueden pasar al motor como cartera.
 - **Para las familias** (`#familias`): catálogo de mejoras con presupuesto por partida, días de obra y cuota. Al final tiene una sección para el instituto que calcula el ticket promedio de una cartera y lo carga en el motor.
 
 Idioma: español rioplatense, con voseo. Moneda: pesos de hoy por defecto; el motor calcula en USD reales y convierte para mostrar.
@@ -11,25 +12,30 @@ Idioma: español rioplatense, con voseo. Moneda: pesos de hoy por defecto; el mo
 ## Estructura
 
 ```
-index.html        marcado de las dos vistas y navegación
+index.html        marcado de las cuatro vistas y navegación
 css/estilos.css   estilos; las reglas de cada vista van con prefijo #v-instituto o #v-familias
 js/datos.js       TODOS los supuestos y referencias (campos del motor, catálogo, mora de referencia, presets)
-js/modelo.js      lógica pura sin DOM: unit(), port(), cascada(), umbral(), presupuesto(), cuota(), ticketCartera(), suelo(), tir()
+js/modelo.js      lógica pura sin DOM: unit(), port(), cascada(), umbral(), presupuesto(), cuota(), ticketCartera(), suelo(), tir(), prioridad()
 js/motor.js       interfaz del motor
 js/familias.js    interfaz del catálogo
 js/suelo.js       interfaz de la regularización del suelo (gráfico de caja en SVG)
-js/app.js         navegación por hash, arranque y puentes al motor (ticket del catálogo, cartera del suelo)
+js/territorio.js  interfaz del territorio: mapa Leaflet, ranking, ficha y puente al motor
+js/territorio-datos.js  barrios y polígonos, GENERADO por tools/renabap.js (no editar a mano; hoy vacío)
+js/app.js         navegación por hash, arranque y puentes al motor (ticket del catálogo, cartera del suelo y del territorio)
+tools/renabap.js  convierte el GeoJSON del RENABAP en js/territorio-datos.js (filtra una provincia)
 tests/check.js    chequeos del modelo con valores de referencia
 REFERENCIAS.md    fuentes y valores detrás de cada supuesto, con fecha; qué es dato y qué es estimación
 ```
 
-Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para que funcionen abriendo `index.html` directo desde el disco y con drag and drop en Netlify. No agregar dependencias sin necesidad.
+Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para que funcionen abriendo `index.html` directo desde el disco y con drag and drop en Netlify. No agregar dependencias sin necesidad. La única externa es Leaflet 1.9.4, que se carga desde unpkg con SRI (como Montserrat, necesita internet); si no carga, el territorio muestra el ranking sin mapa.
 
 ## Cómo trabajar
 
 - Abrir `index.html` en el navegador. No hace falta servidor.
-- Después de tocar `datos.js` o `modelo.js`: `node tests/check.js`. Si un cambio de supuestos es intencional, actualizar los valores esperados del test y anotar por qué en el commit.
-- Estado: cada vista guarda sus inputs en localStorage (`zen-motor`, `zen-familias`); el ticket viaja en `zen-ticket`. Si se cambia la forma de los datos guardados, cambiar la clave para no romper estados viejos.
+- Después de tocar `datos.js`, `modelo.js` o `tools/renabap.js`: `node tests/check.js`. Si un cambio de supuestos es intencional, actualizar los valores esperados del test y anotar por qué en el commit.
+- Datos del territorio: `node tools/renabap.js <barrios.geojson> --provincia Mendoza`. El script detecta los nombres de campo entre varios candidatos (`CAMPOS`); si no encuentra uno obligatorio, se detiene y lista las propiedades del archivo. Nunca cargar barrios inventados en `territorio-datos.js`.
+- Fondo del mapa: CARTO claro pide una clave gratuita desde 2026. Se carga en `datos.js → territorio.cartoKey`; mientras esté vacía, se usa el mapa estándar de OpenStreetMap.
+- Estado: cada vista guarda sus inputs en localStorage (`zen-motor`, `zen-familias`, `zen-suelo`, `zen-territorio`); el ticket viaja en `zen-ticket`, y las carteras en `zen-suelo-cartera` y `zen-territorio-cartera`. Si se cambia la forma de los datos guardados, cambiar la clave para no romper estados viejos.
 
 ## Modelo (resumen)
 
@@ -38,6 +44,7 @@ Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para q
 - **Cascada** (`cascada`): el margen de la línea absorbe la mora primero; los tramos solo cubren el **déficit** de un ciclo (`−res × plazo/12`). El déficit bruto (antes de recuperos) se reparte según `orden` (`prorata` 2:1 por tamaño, `fil` primero o `pub` primero, y después el senior); lo que se recupera reestructurando vuelve según `prio` (`prorata`, `sen` primero o `pub` primero). Neto = bruto − recuperado. El contrato todavía no define orden ni prioridad, por eso son opciones.
 - **Umbrales** (`umbral`): bisección sobre la mora base. La vista calcula desde qué mora la línea consume capital y desde cuál pierde el senior. Con los supuestos actuales: 14,1% y 19,4% con recupero proporcional, o 28,4% si lo recuperado repone primero al senior. Esto alimenta el tablero de control.
 - **Suelo** (`suelo`): caja mensual del regularizador en USD. Antes de homologar paga gestión judicial y mensura; al homologar, el anticipo al propietario. Después cobra las cuotas, pasa al propietario su parte y paga el equipo social; al final, la escrituración. La mora del lote reasigna una parte de los lotes a otra familia que sigue pagando. Devuelve el capital necesario (punto más bajo de la caja), el mes de recuperación, la TIR anual y las familias al día en el mes 24.
+- **Territorio** (`prioridad`): índice = familias × déficit × cercanía. El déficit es el promedio de los indicadores que haya (`calidadBaja` del Censo 2022 por radio, `cubiertaPrecaria` por parcela); la cercanía es `dist0 / (dist0 + distCorralon)`, con `dist0` = 2.000 m. Una capa sin datos vale 1, así que hoy el ranking ordena solo por familias. Filtra por departamento y familias mínimas; `rel` es el índice relativo al primer barrio.
 - **Catálogo** (`presupuesto`): por mejora, materiales por unidad más horas de cuadrilla × (oficial + ayudante UOCRA) × factor. Encima, imprevistos y honorarios.
 
 ## Diseño
@@ -59,6 +66,7 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
 - Estructura de capital: propuesta preliminar de Zenobia, con tramo filantrópico de 20% y público de 10% (subordinado total de 30%) que comparten las primeras pérdidas 2:1.
 - Capital catalítico: GIIN (primera pérdida catalítica); Quipu, Colombia (scoring alternativo, BID Lab CO-G1050 con US$700.000 en recuperación contingente, Kiva y un piloto DeFi con Mercy Corps).
 - Suelo: Terra Nova Regularizações Fundiárias (Albuquerque, Lincoln Institute, 2013). Ley 27.453: los inmuebles de los barrios del RENABAP están declarados de utilidad pública; sin avenimiento, la AABE va a juicio. Hay un proyecto de ley que propone derogar el esquema de expropiación (verificar su estado).
+- Territorio: RENABAP en datos.gob.ar (corte del 5 dic 2023; el servidor de archivos daba 502 el 28 nov 2026, la vista está sin datos). Censo 2022 por radio y corralones de OpenStreetMap, pendientes. Fondo CARTO `light_all` con clave gratuita; sin clave, OpenStreetMap. Los pesos del índice son estimación de Zenobia.
 - Los valores del motor (estructura central, obras por técnico, elasticidad de la mora, efecto del operador) y las cantidades y rendimientos del catálogo son **estimaciones de Zenobia sin validar**.
 
 ## Próximos pasos
@@ -67,11 +75,12 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
 2. **Contrato de la estructura**: fijar juntos el orden de absorción y la prioridad de recupero (ver la tabla del motor) y el costo de cada tramo.
 3. **Validar el suelo** con un caso real: valor del suelo, honorarios judiciales y de mensura, y qué porcentaje aceptaría un propietario.
 4. **Scoring con datos alternativos** (lección de Quipu): pagos del lote, fotos del avance de obra y referencias del técnico, para reemplazar la elasticidad fija de la mora.
-5. **Vista territorio** (`#territorio`): priorizar barrios para las gestiones.
-   - Polígonos de barrios del RENABAP, en CSV y GeoJSON en datos.gob.ar.
-   - Radios del Censo 2022 con la calidad constructiva y de materiales (REDATAM o portal geoestadístico del INDEC).
-   - Corralones desde OpenStreetMap.
-   - Índice simple: familias del barrio × % de viviendas con calidad constructiva baja en los radios que lo cruzan × cercanía a un corralón. Mapa con Leaflet.
+5. **Datos del territorio** (la vista `#territorio` ya está armada, sin datos):
+   - Bajar el GeoJSON del RENABAP (`20231205_info_publica.geojson`) cuando vuelva el servidor (el 28 nov 2026 daba 502), correr `tools/renabap.js` y ajustar `CAMPOS` a los nombres reales.
+   - Radios del Censo 2022 con la calidad constructiva (REDATAM o portal geoestadístico del INDEC): cruzar con los polígonos y completar `calidadBaja`.
+   - Cubiertas por parcela: definir la fuente y completar `cubiertaPrecaria`.
+   - Corralones desde OpenStreetMap: completar `distCorralon`.
+   - Pedir la clave gratuita de CARTO y cargarla en `territorio.cartoKey`.
 6. **Precios de corralón**: planilla mensual que alimente el catálogo en lugar de los precios fijos.
 7. **Pedidos y entrega con QR**: el técnico genera la lista de materiales desde el presupuesto y el pago al corralón se libera contra la entrega confirmada.
 8. **Calibración con cosechas** del piloto (PAR30/60/90 y roll rates) para reemplazar la mora base.

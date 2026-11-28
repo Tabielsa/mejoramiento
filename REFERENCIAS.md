@@ -36,7 +36,12 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 
 ## Territorio
 - Registro Nacional de Barrios Populares: polígonos en CSV y GeoJSON en datos.gob.ar; barrios de al menos 8 familias donde más de la mitad no tiene título.
-- Censo 2022 (INDEC): resultados difundidos hasta fracción y radio censal, con categorías de calidad constructiva de la vivienda.
+  - Dataset `registro-nacional-de-barrios-populares` (Subsecretaría de Integración Socio Urbana), corte del 5 dic 2023, ficha modificada en ago 2025. Archivos en `https://archivo.infraestructura.gob.ar/dataset/ssisu/`: `20231205_info_publica.geojson`, `20231205_info_publica_datos_barrios.csv`, `20231205_info_publica_referencias.csv` (diccionario de campos) y `.gpkg`.
+  - **28 nov 2026: el servidor devolvía 502 para todos los archivos y datos.gob.ar no tiene copia propia (redirige al mismo servidor).** La vista no tiene barrios cargados; los nombres de campo de `tools/renabap.js` son candidatos sin confirmar.
+- Censo 2022 (INDEC): resultados difundidos hasta fracción y radio censal, con categorías de calidad constructiva de la vivienda. Todavía no se bajaron.
+- Corralones: OpenStreetMap (`shop=doityourself`, `hardware`, `trade`). Todavía no se bajaron.
+- Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
+- Mapa: Leaflet 1.9.4 (unpkg, con SRI). Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
 
 ## Inflación, salarios y costos
 - REM BCRA oct 2026: 2026 en 30,4%, 2027 en 21,9%, 2028 en 15,3%.
@@ -52,6 +57,8 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 - Resultado del catálogo con la mezcla por defecto: ticket de unos $1,9 M (USD 1.245) por familia, 58% en materiales, 8 días de obra. Cantidades por partida y rendimientos: estimación de Zenobia, falta validarlos con presupuestos reales.
 
 ## Pendientes
+- Bajar el GeoJSON del RENABAP y los radios del Censo 2022, y completar las capas del índice de territorio.
+- Pedir la clave de CARTO y definir si el uso es comercial (cambia el tope gratuito).
 - Fijar en el contrato el orden de absorción, la prioridad de recupero y el costo de cada tramo.
 - Calibrar con las cosechas de un piloto (PAR30/60/90, roll rates).
 - Validar costos con 3 a 5 presupuestos reales de corralones y cuadrillas de barrio.
