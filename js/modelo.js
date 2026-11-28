@@ -138,5 +138,25 @@ Zen.modelo = (() => {
       need: -minCash, minAt, payback, cum, T0, H, titulos: S, elegibles: elegibles || S, tir: tir(flows) };
   }
 
-  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo };
+  // Territorio: índice de prioridad por barrio y ranking.
+  // déficit = promedio de los indicadores disponibles (calidad constructiva baja, cubiertas precarias), 1 si no hay ninguno;
+  // cercanía = dist0 / (dist0 + distancia al corralón), 1 si no hay dato. Índice = familias × déficit × cercanía.
+  function prioridad(barrios, P = {}) {
+    const dist0 = P.dist0 || 2000;
+    const filas = barrios.filter(b => (b.familias || 0) >= (P.minFam || 0) && (!P.depto || b.depto === P.depto)).map(b => {
+      const ind = [b.calidadBaja, b.cubiertaPrecaria].filter(v => v != null), faltan = [];
+      if (b.calidadBaja == null) faltan.push('calidadBaja');
+      if (b.cubiertaPrecaria == null) faltan.push('cubiertaPrecaria');
+      if (b.distCorralon == null) faltan.push('distCorralon');
+      const deficit = ind.length ? ind.reduce((a, v) => a + v, 0) / ind.length : 1;
+      const cercania = b.distCorralon == null ? 1 : dist0 / (dist0 + b.distCorralon);
+      return { ...b, deficit, cercania, indice: (b.familias || 0) * deficit * cercania, faltan };
+    }).sort((a, b) => b.indice - a.indice || b.familias - a.familias || String(a.nombre).localeCompare(b.nombre));
+    const mx = filas.length ? filas[0].indice : 0;
+    filas.forEach((f, i) => { f.rank = i + 1; f.rel = mx > 0 ? f.indice / mx : 0; });
+    const fam = filas.reduce((s, f) => s + (f.familias || 0), 0);
+    return { filas, fam, mx };
+  }
+
+  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad };
 })();

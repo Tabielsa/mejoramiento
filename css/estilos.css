@@ -186,4 +186,23 @@ thead th{font-size:12px;color:var(--soft);font-weight:600}
   #v-familias .plazos{grid-template-columns:repeat(2,minmax(0,1fr))}
   table{font-size:13px}
 }
+/* ---------- Vista territorio ---------- */
+#v-territorio .mapa{height:clamp(340px,52vh,520px);background:var(--panel);font-family:Montserrat,sans-serif}
+#v-territorio .leaflet-container{font:13px Montserrat,sans-serif}
+#v-territorio .leaflet-control-attribution{font-size:11px}
+#v-territorio .rank tbody tr{cursor:pointer}
+#v-territorio .rank tbody tr:hover,#v-territorio .rank tbody tr:focus-visible{background:color-mix(in srgb,var(--te) 18%,var(--card));outline:0}
+#v-territorio .rank tbody tr.on{background:var(--pz);color:var(--pzink)}
+#v-territorio .rank td small{display:block;font-size:12px;opacity:.75}
+#v-territorio .rank td:first-child,#v-territorio .rank td:last-child{width:1%;white-space:nowrap}
+#v-territorio .ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#v-territorio .ficha:empty{display:none}
+#v-territorio .ficha div{background:var(--panel);padding:12px 14px}
+#v-territorio .ficha b{display:block;font-size:20px;font-weight:800;line-height:1.2}
+#v-territorio .ficha span{font-size:12px;color:var(--soft)}
+#v-territorio .capas{display:grid;gap:6px}
+#v-territorio .capa{background:var(--panel);padding:12px 14px;display:grid;gap:2px;font-size:14px}
+#v-territorio .capa small{color:var(--soft);font-size:12px}
+#v-territorio .cmd{background:var(--pz);color:var(--pzink);padding:12px 14px;margin:0;font-size:13px;overflow-x:auto;white-space:pre}
+@media(max-width:640px){#v-territorio .ficha{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.tool .bar,.tool .meter i,.tool .thermo .you{transition:left .3s,width .3s}#v-familias .item{transition:border-color .2s}}

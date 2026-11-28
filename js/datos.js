@@ -110,5 +110,23 @@ Zen.datos = {
       { id: 'escr', l: 'Escrituración', g: 'costos', v: 120, s: 10, u: 'USD por lote', m: 1 }
     ],
     extra: { tc: 1550 }
+  },
+
+  // ---------- Territorio: priorización de barrios ----------
+  // Los barrios vienen de js/territorio-datos.js (generado con tools/renabap.js desde el GeoJSON del RENABAP).
+  // Índice = familias × déficit constructivo × cercanía a un corralón. Las capas que faltan valen 1 (neutras).
+  territorio: {
+    P: { dist0: 2000, minFam: 0, top: 20, depto: '' },
+    // dist0: distancia en metros a la que la cercanía vale 0,5 (estimación de Zenobia, sin validar)
+    centro: [-32.89, -68.83], zoom: 10,
+    // Fondo del mapa: CARTO claro (light_all) pide una clave gratuita desde 2026 (carto.com/basemaps/apikey);
+    // sin clave pone una marca de agua. Mientras esté vacía, la vista usa el mapa estándar de OpenStreetMap.
+    cartoKey: '',
+    // Capas pendientes: campo del barrio que completan y fuente prevista
+    CAPAS: [
+      { id: 'calidadBaja', l: 'Calidad constructiva baja', d: 'Porcentaje de viviendas con calidad constructiva insuficiente en los radios del Censo 2022 que cruzan el barrio', f: 'INDEC, Censo 2022 por radio (REDATAM o portal geoestadístico)' },
+      { id: 'cubiertaPrecaria', l: 'Cubiertas precarias', d: 'Porcentaje de parcelas con techo de chapa o materiales precarios', f: 'Relevamiento por parcela, a definir (imagen satelital o catastro)' },
+      { id: 'distCorralon', l: 'Distancia al corralón', d: 'Metros desde el centro del barrio al corralón más cercano', f: 'OpenStreetMap (shop=doityourself, hardware, trade)' }
+    ]
   }
 };
