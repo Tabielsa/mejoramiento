@@ -1,0 +1,114 @@
+// Datos y supuestos del motor de mejoramiento habitacional (Zenobia Studio).
+// Todo lo que es un número de entrada vive acá; la lógica está en modelo.js.
+window.Zen = window.Zen || {};
+
+Zen.datos = {
+  // ---------- Motor de la línea (instituto) ----------
+  motor: {
+    G: { obra: 'La obra', fam: 'La familia', cred: 'El crédito', ctx: 'El contexto', cobr: 'La cobranza', fon: 'El fondeo', ope: 'La operación' },
+    // id, etiqueta, grupo, valor por defecto (USD si m=1), paso, unidad, monetario
+    F: [
+      { id: 'mat', l: 'Materiales', g: 'obra', v: 1000, s: 50, u: 'por familia', m: 1 },
+      { id: 'mo', l: 'Mano de obra', g: 'obra', v: 600, s: 50, u: 'por familia', m: 1 },
+      { id: 'hon', l: 'Honorarios técnicos', g: 'obra', v: 12, s: 1, u: '% de la obra, se financian' },
+      { id: 'ing', l: 'Ingreso familiar', g: 'fam', v: 450, s: 10, u: 'por mes', m: 1 },
+      { id: 'tope', l: 'Tope de afectación', g: 'fam', v: 20, s: 1, u: '% del ingreso' },
+      { id: 'elas', l: 'Mora extra sobre el tope', g: 'fam', v: 1, s: .1, u: 'pp por cada punto de exceso' },
+      { id: 'plazo', l: 'Plazo', g: 'cred', v: 30, s: 1, u: 'meses' },
+      { id: 'tasa', l: 'Tasa real', g: 'cred', v: 1.8, s: .1, u: '% mensual sobre el ajuste' },
+      { id: 'fee', l: 'Comisión de otorgamiento', g: 'cred', v: 3, s: .5, u: '%' },
+      { id: 'pact', l: 'Inflación pactada', g: 'cred', v: 22, s: 1, u: '% anual, solo pesos fijos' },
+      { id: 'infl', l: 'Inflación realizada', g: 'ctx', v: 22, s: 1, u: '% anual' },
+      { id: 'rez', l: 'Rezago de ingresos', g: 'ctx', v: 4, s: 1, u: 'meses entre ajustes' },
+      { id: 'pd', l: 'Mora base', g: 'ctx', v: 8, s: .5, u: '% de familias por año' },
+      { id: 'rec', l: 'Recupero tras reestructurar', g: 'ctx', v: 30, s: 5, u: '% del saldo' },
+      { id: 'opRed', l: 'Mora que evita el operador', g: 'cobr', v: 25, s: 5, u: '% de la mora base' },
+      { id: 'opRec', l: 'Recupero con operador', g: 'cobr', v: 45, s: 5, u: '% del saldo en mora' },
+      { id: 'opFee', l: 'Comisión sobre lo cobrado', g: 'cobr', v: 4, s: .5, u: '% de cada cuota' },
+      { id: 'opSucc', l: 'Comisión sobre lo recuperado', g: 'cobr', v: 15, s: 1, u: '% de lo que rescata de la mora' },
+      { id: 'segPrima', l: 'Prima del seguro de saldo', g: 'cobr', v: .15, s: .01, u: '% mensual sobre el saldo' },
+      { id: 'segCob', l: 'Mora que cubre el seguro', g: 'cobr', v: 20, s: 5, u: '% de los casos: muerte o desempleo' },
+      { id: 'fil', l: 'Tramo filantrópico', g: 'fon', v: 20, s: 1, u: '% de la cartera, subordinado' },
+      { id: 'filCost', l: 'Costo del tramo filantrópico', g: 'fon', v: 0, s: .5, u: '% real anual' },
+      { id: 'pub', l: 'Tramo público', g: 'fon', v: 10, s: 1, u: '% de la cartera, subordinado' },
+      { id: 'pubCost', l: 'Costo del tramo público', g: 'fon', v: 0, s: .5, u: '% real anual' },
+      { id: 'sen', l: 'Tramo senior', g: 'fon', v: 6, s: .5, u: '% real anual, el resto de la cartera' },
+      { id: 'sub', l: 'Aporte no reembolsable', g: 'fon', v: 0, s: 5000, u: 'por año', m: 1 },
+      { id: 'hor', l: 'Horizonte del fondo', g: 'fon', v: 10, s: 1, u: 'años' },
+      { id: 'N', l: 'Familias', g: 'ope', v: 600, s: 50, u: 'por año' },
+      { id: 'fijo', l: 'Estructura central', g: 'ope', v: 90000, s: 5000, u: 'por año', m: 1 },
+      { id: 'otec', l: 'Obras por técnico', g: 'ope', v: 60, s: 5, u: 'por año' },
+      { id: 'stec', l: 'Costo de un técnico', g: 'ope', v: 9000, s: 500, u: 'por año', m: 1 },
+      { id: 'ctec', l: 'Capacitación', g: 'ope', v: 800, s: 50, u: 'por técnico', m: 1 },
+      { id: 'eval', l: 'Evaluación', g: 'ope', v: 35, s: 5, u: 'por familia', m: 1 },
+      { id: 'cob', l: 'Cobranza', g: 'ope', v: 3, s: .5, u: 'por mes', m: 1 }
+    ],
+    extra: { idx: 'uva', cur: 'ARS', tc: 1550, op: 'int', seg: 'no', orden: 'prorata', prio: 'prorata' },
+    IDX: { uva: 'UVA / CER', sal: 'Salarios (CVS)', pesos: 'Pesos fijos' },
+    ORDEN: { prorata: 'En proporción al tamaño (2:1)', fil: 'Primero el filantrópico', pub: 'Primero el público' },
+    PRIO: { prorata: 'En proporción a lo perdido', sen: 'Primero se repone el senior', pub: 'Primero se repone el público' },
+    // Referencias de mora (no son mediciones idénticas: sirven como bandas)
+    REFS: [
+      { v: 5, n: 'Fundación Vivienda Digna', d: 'Microcrédito para refacción, incobrabilidad declarada, 2023' },
+      { v: 7, n: 'Vivenda, Brasil', d: 'Piloto de microcrédito para reformas, PAR90' },
+      { v: 7, n: 'IPV Mendoza, Construyo Mi Casa', d: 'Crédito con ajuste CVS más tasa, morosidad 2025' },
+      { v: 17.5, n: 'Crédito a familias, total del sistema', d: 'Bancos y no bancarios, junio de 2026' },
+      { v: 18, n: 'Programas provinciales del IPV Mendoza', d: 'Promedio de las líneas provinciales, 2025' },
+      { v: 26, n: 'IPV Mendoza, Mendoza Construye Línea I', d: 'Cuota del 15% del ingreso con ajuste CVS, 2025' },
+      { v: 30.5, n: 'Cartera fintech', d: 'Mora total, 2026' },
+      { v: 36, n: 'IPV Mendoza, cartera general', d: '16.989 créditos, 2025' }
+    ],
+    PRE: {
+      'Piloto provincial': {},
+      'Escala provincial': { N: 4000, fijo: 220000 },
+      'Tasa social': { tasa: .6 },
+      'Estrés tipo 2024': { infl: 200, pact: 120, rez: 5, pd: 12 },
+      'Sin capital subordinado': { fil: 0, pub: 0, sen: 10 },
+      'Con operador y seguro': { op: 'ext', seg: 'si' }
+    }
+  },
+
+  // ---------- Catálogo de mejoras (familias) ----------
+  familias: {
+    // mat: materiales por unidad ($ nov 2026); h: horas de cuadrilla (oficial + ayudante) por unidad; mix: % por defecto en la cartera
+    R: [
+      { id: 'techo', nombre: 'Techo nuevo de chapa', desc: 'Cambio de chapas, aislación, zinguería y arreglo de tirantes. Termina con las goteras.', unidad: 'm²', q: 30, min: 6, max: 120, paso: 2, mat: 35000, h: 1.3, mix: 30, cal: 'Los Andes (jul 2026): cambio de cubierta de $6 a $14 M para unos 110 m²' },
+      { id: 'humedad', nombre: 'Paredes sin humedad', desc: 'Picado, revoque hidrófugo y pintura en los muros que se mojan.', unidad: 'm²', q: 25, min: 5, max: 120, paso: 5, mat: 9000, h: .8, mix: 20, cal: 'Revoque y pintura de muro, estándar económico' },
+      { id: 'piso', nombre: 'Contrapiso y piso cerámico', desc: 'Contrapiso, carpeta y cerámica donde hoy hay tierra o cemento roto.', unidad: 'm²', q: 15, min: 4, max: 80, paso: 1, mat: 18000, h: .9, mix: 15, cal: 'iProfesional (oct 2026): carpeta y contrapiso de $11.000 a $28.100 por m² de mano de obra' },
+      { id: 'elec', nombre: 'Instalación eléctrica segura', desc: 'Tablero con disyuntor y térmicas, cables nuevos y 8 bocas. Evita incendios y descargas.', unidad: 'vivienda', q: 1, min: 1, max: 2, paso: 1, mat: 450000, h: 16, mix: 15, cal: 'iProfesional (oct 2026): punto eléctrico de $13.000 a $22.000; térmica o disyuntor de $24.000 a $42.000' },
+      { id: 'bano', nombre: 'Baño básico', desc: 'Inodoro, lavatorio y ducha, cañerías nuevas, impermeabilización y cerámica en la zona húmeda.', unidad: 'baño', q: 1, min: 1, max: 2, paso: 1, mat: 1400000, h: 120, mix: 10, cal: 'Reporte Inmobiliario (oct 2026): baño de 3,75 m² estándar medio a $9,4 M; este es estándar económico' },
+      { id: 'aber', nombre: 'Ventanas y puerta', desc: 'Ventana de aluminio o puerta exterior nueva, con colocación.', unidad: 'unidades', q: 2, min: 1, max: 6, paso: 1, mat: 280000, h: 6, mix: 5, cal: 'Abertura económica con colocación' },
+      { id: 'pieza', nombre: 'Una pieza más', desc: 'Ampliación de una habitación con platea, muros, techo, revoque y una ventana.', unidad: 'm²', q: 9, min: 6, max: 20, paso: 1, mat: 600000, h: 22, mix: 5, cal: 'Vivienda económica en Mendoza (nov 2026): $1,63 M por m² completo' }
+    ],
+    // Precios de mano de obra y condiciones. of/ay: UOCRA zona A nov 2026 ($/h)
+    P0: { of: 6697, ay: 5696, fac: 1.25, imp: 10, hon: 12, tasa: 1.8, tc: 1550, tope: 20 },
+    PL: [12, 18, 24, 36],
+    sel0: { techo: true, humedad: true }
+  },
+
+  // ---------- Suelo: regularización negociada (esquema tipo Terra Nova) ----------
+  // Montos en USD. Todos los valores son supuestos de Zenobia para un barrio en suelo privado.
+  suelo: {
+    G: { barrio: 'El barrio', acuerdo: 'El acuerdo con el propietario', cuotas: 'Las cuotas del lote', costos: 'Los costos del regularizador' },
+    F: [
+      { id: 'lotes', l: 'Lotes en el barrio', g: 'barrio', v: 300, s: 10, u: 'familias' },
+      { id: 'sup', l: 'Superficie del lote', g: 'barrio', v: 120, s: 10, u: 'm²' },
+      { id: 'valor', l: 'Valor del suelo de referencia', g: 'barrio', v: 35, s: 1, u: 'USD por m², urbanizado', m: 1 },
+      { id: 'adh', l: 'Familias que adhieren', g: 'barrio', v: 80, s: 5, u: '%' },
+      { id: 'ing', l: 'Ingreso familiar', g: 'barrio', v: 450, s: 10, u: 'USD por mes', m: 1 },
+      { id: 'desc', l: 'Descuento por ocupación', g: 'acuerdo', v: 40, s: 5, u: '% bajo el valor de referencia' },
+      { id: 'repasse', l: 'Parte para el propietario', g: 'acuerdo', v: 60, s: 5, u: '% de lo que pagan las familias' },
+      { id: 'antic', l: 'Anticipo al propietario', g: 'acuerdo', v: 25, s: 5, u: '% de su parte, al homologar' },
+      { id: 'meses', l: 'Meses hasta homologar', g: 'acuerdo', v: 9, s: 1, u: 'mensura, adhesiones y juzgado' },
+      { id: 'plazo', l: 'Plazo', g: 'cuotas', v: 72, s: 6, u: 'meses' },
+      { id: 'tasa', l: 'Tasa real', g: 'cuotas', v: .5, s: .1, u: '% mensual' },
+      { id: 'mora', l: 'Mora del lote', g: 'cuotas', v: 6, s: .5, u: '% de familias por año' },
+      { id: 'rec', l: 'Recupero al reasignar', g: 'cuotas', v: 60, s: 5, u: '% del saldo' },
+      { id: 'judicial', l: 'Gestión judicial y legal', g: 'costos', v: 45000, s: 5000, u: 'USD por barrio', m: 1 },
+      { id: 'mensura', l: 'Mensura y plano', g: 'costos', v: 180, s: 10, u: 'USD por lote', m: 1 },
+      { id: 'social', l: 'Equipo social y cobranza', g: 'costos', v: 2, s: .5, u: 'USD por lote y mes', m: 1 },
+      { id: 'escr', l: 'Escrituración', g: 'costos', v: 120, s: 10, u: 'USD por lote', m: 1 }
+    ],
+    extra: { tc: 1550 }
+  }
+};

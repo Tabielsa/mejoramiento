@@ -1,0 +1,58 @@
+# Referencias de calibración (nov 2026)
+
+Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terceros vienen de la fuente indicada; las marcadas como "estimación de Zenobia" no están validadas. Antes de presentar a un instituto, verificar las que tengan fecha vieja o estado legal incierto.
+
+## Estructura de capital propuesta (análisis del 26 nov 2026)
+- Propuesta preliminar: tramo filantrópico 20% y público 10%, subordinado total de 30%, que comparten las primeras pérdidas 2:1; senior 70%. El orden exacto de absorción y la prioridad de recupero quedan para el contrato.
+- Método: el margen financiero de la línea absorbe la mora primero; los tramos subordinados cubren solo el déficit de un ciclo de cartera.
+- Con los supuestos del motor, la línea cubre la mora con su margen hasta una mora base de 14,1%.
+- El senior empieza a perder desde una mora base de 19,4% si lo recuperado se reparte en proporción a lo perdido, de 23,9% si repone primero al público y de 28,4% si repone primero al senior.
+- La regla de 2:1 por tamaño hace que los dos tramos pierdan el mismo porcentaje. La prioridad de recupero pesa tanto como el orden de absorción: hay que fijar las dos juntas en el contrato.
+- Margen para sobrecosto de obra con presupuesto cerrado: 6,7% por obra. Hitos de desembolso sugeridos: 40% al inicio, 40% con obra gruesa verificada y 20% con conformidad de la familia (estimación de Zenobia, a validar).
+
+## Mora (bandas, no son mediciones idénticas)
+- Fundación Vivienda Digna, microcrédito para refacción: incobrabilidad cercana al 5% (El Cronista, sep 2023). Evalúa con informes SIISA (pagos en canales no bancarios).
+- Vivenda (Brasil): PAR90 7% en el piloto (ficha BID BR-G1012).
+- IPV Mendoza (Gobierno de Mendoza, ene 2025): Construyo Mi Casa 7% (CVS + tasa, bimestral); Mendoza Construye Línea I 26% (cuota 15% del ingreso, CVS); Línea 2 3,6%; promedio de programas provinciales 18%; cartera general 36% sobre 16.989 créditos. Mora = más de 3 cuotas adeudadas (IPV Mi Casa).
+- Crédito a familias, total del sistema: 17,5% (Universidad Austral y EcoGo, jun 2026).
+- Fintech: mora total 30,5% (Cámara Argentina Fintech e ITBA, 2026).
+- Recupero IPV San Juan: 83,86% (Diario de Cuyo); históricamente en torno al 50%, con unos 30% en pandemia.
+- Neuquén: refacción hasta $75 M, con cuota de hasta 30% del ingreso (abr 2026).
+
+## Cobranza
+- Karlan, Morten y Zinman, "A Personal Touch: Text Messaging for Loan Repayment" (NBER w17952): los recordatorios por SMS solo mejoran el pago cuando llevan el nombre del oficial de crédito, y solo con clientes que ya lo conocían (−5,5 pp de impagos a 30 días del vencimiento, un 41%). En el diseño, los mensajes los firma el técnico de la obra.
+- Primo (Buenos Aires, 2024): agentes de IA para cobranza, comisiones y conciliación de aseguradoras; procesa más de US$300 M en primas (Life Seguros, Provincia ART, La Segunda). Posible operador de cobranza más seguro de saldo deudor.
+- Supuestos del operador en el motor (25% de mora evitada, 45% de recupero, comisiones de 4% y 15%): estimación de Zenobia, a reemplazar con datos de un operador real.
+
+## Capital catalítico
+- GIIN, "Catalytic First-Loss Capital" (2013): un inversor o donante acepta absorber las primeras pérdidas para atraer coinversores que de otro modo no entrarían.
+- Quipu (Colombia): préstamos sin garantía a microempresas informales, con 90% de clientes en listas negras de los burós; scoring con IA y datos alternativos (incluidas fotos y videos). BID Lab CO-G1050: US$700.000 (47% del proyecto) como recuperación contingente. Préstamo Kiva de US$50.000 para más de 1.800 microempresarios. Piloto DeFi con Mercy Corps.
+
+## Suelo
+- Terra Nova Regularizações Fundiárias (Brasil): empresa social que media en conflictos de tierra en suelo privado ocupado; las familias pagan el lote, el propietario cobra una parte y el acuerdo se homologa en el juzgado (Albuquerque, "Regularizador Social", Lincoln Institute, 2013). Según la prensa, el modelo arrastra un descalce de caja crónico.
+- Ley 27.453 (y modificatorias 27.488 y 27.694): los inmuebles de los barrios del RENABAP están declarados de utilidad pública y sujetos a expropiación; sin avenimiento, la AABE debe iniciar la acción judicial.
+- Proyecto de ley de inviolabilidad de la propiedad privada (2026): propone derogar la mayoría de los artículos del esquema de expropiación y delegar en las provincias. **Verificar su estado antes de usarlo en una presentación.**
+- Valores del módulo Suelo (USD 35/m², USD 45.000 de gestión judicial, USD 180 por lote de mensura, 60% para el propietario): estimación de Zenobia.
+
+## Territorio
+- Registro Nacional de Barrios Populares: polígonos en CSV y GeoJSON en datos.gob.ar; barrios de al menos 8 familias donde más de la mitad no tiene título.
+- Censo 2022 (INDEC): resultados difundidos hasta fracción y radio censal, con categorías de calidad constructiva de la vivienda.
+
+## Inflación, salarios y costos
+- REM BCRA oct 2026: 2026 en 30,4%, 2027 en 21,9%, 2028 en 15,3%.
+- Índice de salarios INDEC: el no registrado creció 59,5% interanual contra 29,6% del privado registrado (jun 2026), pero se estima con la EPH y tiene un rezago de cinco meses.
+- ICC GBA sep 2026: 31,3% interanual; mano de obra 38,7% y materiales 22,8%.
+
+## Costos de obra (nov 2026)
+- UOCRA zona A, noviembre: oficial $6.697/h, ayudante $5.696/h. En el catálogo, la cuadrilla se valúa al convenio × 1,25 (estimación de Zenobia).
+- Colocación (iProfesional, oct 2026): cerámica de $13.200 a $30.900/m²; carpeta y contrapiso de $11.000 a $28.100/m²; pintura de $5.600 a $17.600/m²; punto eléctrico de $13.000 a $22.000.
+- Techo (Los Andes, jul 2026): cambio de cubierta de una casa de 100 m² entre $6 y $14 M; chapa galvanizada de $14.000 a $22.000/m².
+- Baño testigo de 3,75 m² estándar medio: $9,43 M (Reporte Inmobiliario, oct 2026).
+- Vivienda económica en Mendoza: $1,63 M/m² (nov 2026).
+- Resultado del catálogo con la mezcla por defecto: ticket de unos $1,9 M (USD 1.245) por familia, 58% en materiales, 8 días de obra. Cantidades por partida y rendimientos: estimación de Zenobia, falta validarlos con presupuestos reales.
+
+## Pendientes
+- Fijar en el contrato el orden de absorción, la prioridad de recupero y el costo de cada tramo.
+- Calibrar con las cosechas de un piloto (PAR30/60/90, roll rates).
+- Validar costos con 3 a 5 presupuestos reales de corralones y cuadrillas de barrio.
+- Fuente exacta del déficit habitacional cualitativo (~27%, dato de Angelo).
