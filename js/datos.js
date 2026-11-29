@@ -129,6 +129,7 @@ Zen.datos = {
       'node/2291158585': { nombre: 'Aserradero Vidal', tipo: null, motivo: 'Aserradero: vende madera, no materiales de obra' },
       'node/4857716076': { nombre: 'Pellizzoni Repuestos', tipo: null, motivo: 'Casa de repuestos' },
       'node/2292525652': { nombre: 'Ferretería Megafer', tipo: 'ferreteria', motivo: 'Ferretería etiquetada como corralón en OSM' },
+      'way/388883259': { nombre: 'Shoping del Cereal y La Leña - Corralon de Daniel Matilla', tipo: null, motivo: 'Comercio de cereal y leña en Carril Rodríguez Peña 1780, Luzuriaga, Maipú (no Guaymallén). En OSM solo tiene building=commercial y entra por la palabra corralón del nombre; un directorio lo ubica en R. Peña 1774, pero nada indica que venda materiales de obra. Si se confirma que vende, cambiar tipo a corralon' },
       // Confirmados: tipo 'corralon' y el nombre real, que OSM no tiene
       'way/316694593': { nombre: 'Materiales Lantero', tipo: 'corralon', motivo: 'Predio sin nombre en OSM (shop=trade, cargado en 2014). Coincide con Materiales Lantero, Av. Champagnat 2564, El Challao: el punto de un directorio comercial (-32.856218, -68.890880) cae dentro del polígono. Verificado en escritorio el 29 nov 2026, no en terreno' },
       'node/1374830293': { nombre: 'FGH Construcción', tipo: 'corralon', motivo: 'FGH Construcción SA vende materiales de construcción, hierro, cal y herramientas en San Rafael; su dirección (Av. Sarmiento 450) se geocodifica a unos 65 m del punto de OSM. Verificado en escritorio el 29 nov 2026, no en terreno' }
@@ -136,7 +137,6 @@ Zen.datos = {
     // A VERIFICAR: siguen contando, pero la ficha y el mapa avisan que hay que confirmarlos en terreno.
     CORR_VERIFICAR: {
       'node/1373782321': 'Punto sin nombre en Av. Ingeniero Ballofet y Entre Ríos, San Rafael (OSM 2011). Sobre esa avenida hay comercios de materiales (Ladricas, Mar Mar, Instal Plac), pero no se pudo saber cuál es; pesa poco porque FGH queda a menos de 1 km',
-      'way/388883259': 'El nombre dice corralón, pero parece un comercio de cereal y leña',
       'way/267027954': 'Katsuda: confirmar si vende materiales de obra o solo eléctricos',
       'node/4852684549': 'Dice Uspallata, pero el punto está en el sur de la provincia, junto a El Indalo',
       'node/10991149336': 'Dice Las Catitas, pero el punto está a unos 50 km del pueblo; hay otro punto con el mismo nombre en Las Catitas'
