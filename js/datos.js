@@ -141,6 +141,17 @@ Zen.datos = {
       'node/4852684549': 'Dice Uspallata, pero el punto está en el sur de la provincia, junto a El Indalo',
       'node/10991149336': 'Dice Las Catitas, pero el punto está a unos 50 km del pueblo; hay otro punto con el mismo nombre en Las Catitas'
     },
+    // Corralones que faltan en OSM, cargados a mano. Solo cuentan en el índice los que tienen lat y lon.
+    // Para ubicarlos: buscar la dirección en Google Maps o confirmarla en terreno, copiar las coordenadas
+    // y poner verificado: true si se confirmó que vende materiales de obra y está abierto.
+    // No usar el centro de la calle ni coordenadas de directorios: varios dan puntos genéricos.
+    CORR_PROPIOS: [
+      { id: 'propio/ladricas', nombre: 'Ladricas Materiales', dir: 'Av. Ing. Balloffet 718, San Rafael', lat: null, lon: null, verificado: false, fuente: 'Directorio argentino.com.ar (29 nov 2026): materiales, hierros, sanitarios y caños' },
+      { id: 'propio/marmar', nombre: 'Mar Mar', dir: 'Av. Ing. Balloffet 893, San Rafael', lat: null, lon: null, verificado: false, fuente: 'Directorio argentino.com.ar (29 nov 2026): materiales para la construcción' },
+      { id: 'propio/instalplac', nombre: 'Instal Plac', dir: 'Av. Ing. Balloffet 1066, San Rafael', lat: null, lon: null, verificado: false, fuente: 'Directorio argentino.com.ar (29 nov 2026): materiales para la construcción' },
+      { id: 'propio/acerosdefer', nombre: 'Aceros Defer', dir: 'Av. Ing. Balloffet 3000, San Rafael', lat: null, lon: null, verificado: false, fuente: 'laguiaonline.com.ar (29 nov 2026): chapas, hierros, perfiles, caños y ferretería; también en el catálogo de proveedores del Gobierno de Mendoza' },
+      { id: 'propio/madrid', nombre: 'Madrid Materiales para la Construcción', dir: 'Av. Bartolomé Mitre 1779, San Rafael', lat: null, lon: null, verificado: false, fuente: 'laguiaonline.com.ar (29 nov 2026)' }
+    ],
     // Capas pendientes: campo del barrio que completan y fuente prevista
     CAPAS: [
       { id: 'calidadBaja', l: 'Materiales de baja calidad', d: 'Hogares sin techo ni piso de calidad: promedio de los que no tienen cubierta tipo 1 (membrana, baldosa, losa o teja) y de los que no tienen piso tipo 1, en los radios del Censo 2022 que cruzan el barrio, ponderados por los hogares de la parte superpuesta', f: 'Censo 2022 por radio (indicadores de De Grande y Salvia y radios de Rodríguez y De Grande, CONICET, desde el REDATAM del INDEC), con tools/censo.js' },

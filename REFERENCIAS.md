@@ -57,6 +57,7 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
     - A verificar: FGH (la empresa existe en San Rafael, CUIT 30-52901405-4, pero no está confirmado su rubro), el comercio de cereal y leña que dice corralón, Katsuda, "Corralón Uspallata" (ubicado en el sur de la provincia) y uno de los dos "Corralón Las Catitas" (a unos 50 km del pueblo).
     - Samaco sí vende materiales de construcción en Cuyo (más de 75 años, según Diario de Cuyo).
     - Sensibilidad: los 7 primeros barrios quedan entre los 10 primeros con o sin la capa de corralones y con o sin ferreterías. El Progreso y Milagros de Tunuyán estaban en los puestos 13 y 14 solo por el aserradero; sin él caen a 225 y 245. Con los ajustes, 15 de los 20 primeros dependían de un corralón a verificar; con Lantero y FGH confirmados, quedan 4, y ninguno en el top 10.
+    - Lista propia (`CORR_PROPIOS`, 29 nov 2026): Ladricas Materiales (Av. Balloffet 718), Mar Mar (Balloffet 893), Instal Plac (Balloffet 1066), Aceros Defer (Balloffet 3000) y Madrid Materiales para la Construcción (Av. B. Mitre 1779), todos en San Rafael, según argentino.com.ar y laguiaonline.com.ar. Sin coordenadas: ni Nominatim ni Georef (apis.datos.gob.ar) tienen numeración en San Rafael, y los directorios dan puntos genéricos (Aceros Defer y Madrid, en calles distintas, tienen la misma longitud). Estimar por la numeración tampoco sirve: Balloffet no cruza Av. Mitre, no se sabe dónde empieza la numeración y la avenida tiene más de 3 km. No cuentan en el índice hasta que se ubiquen.
     - Distancia mediana de un barrio al corralón más cercano: 9,2 km (249 de 360 barrios a más de 5 km); sumando ferreterías, 3,3 km.
 - Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
 - Mapa: Leaflet 1.9.4 (unpkg, con SRI). Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
@@ -77,6 +78,7 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 ## Pendientes
 - Comparar los barrios del IGN con el GeoJSON oficial de datos.gob.ar cuando vuelva el servidor (familias, superficie y departamentos).
 - Decidir si conviene la variable INMAT exacta del REDATAM del INDEC en lugar del criterio propio de calidad baja.
+- Ubicar los 5 corralones de la lista propia de San Rafael (coordenadas desde Google Maps o en terreno) y seguir la lista en los otros departamentos.
 - Verificar los 5 corralones marcados (sobre todo el de cereal y leña de Guaymallén, que usan 3 barrios del top 20) y cargar los que faltan en los municipios del piloto: hoy hay 17 en toda la provincia.
 - Pedir la clave de CARTO y definir si el uso es comercial (cambia el tope gratuito).
 - Fijar en el contrato el orden de absorción, la prioridad de recupero y el costo de cada tramo.

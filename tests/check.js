@@ -126,6 +126,11 @@ const bv = modelo.conCorralones([{ id: 'x', centro: [0, .029], distCorralon: nul
 ok('corralones: el barrio sabe si su corralón está a verificar', bv.corralonId === 'n/4' && bv.corralonVerificar === 'sin nombre');
 const cn = modelo.corralonesUsables([{ id: 'w/9', tipo: 'corralon', nombre: '', lat: 0, lon: 0 }], { ajustes: { 'w/9': { tipo: 'corralon', nombre: 'Materiales X' } } });
 ok('corralones: un confirmado toma el nombre real sin quedar a verificar', cn[0].nombre === 'Materiales X' && !cn[0].verificar);
+const PR = [{ id: 'propio/a', nombre: 'A', dir: 'Calle 1', lat: -34.6, lon: -68.3, verificado: false }, { id: 'propio/b', nombre: 'B', dir: 'Calle 2', lat: null, lon: null }, { id: 'propio/c', nombre: 'C', dir: 'Calle 3', lat: -34.7, lon: -68.4, verificado: true }];
+const sp = modelo.sumarPropios([{ id: 'n/1', tipo: 'corralon', lat: 0, lon: 0 }], PR);
+ok('corralones propios: solo suman los que tienen coordenadas', sp.map(p => p.id).join() === 'n/1,propio/a,propio/c' && sp.every(p => p.tipo === 'corralon'));
+ok('corralones propios: los no verificados quedan a verificar, también después de los ajustes', /Calle 1/.test(modelo.corralonesUsables(sp, AJ).find(p => p.id === 'propio/a').verificar) && !sp.find(p => p.id === 'propio/c').verificar);
+ok('corralones propios: cada uno tiene dirección y fuente, y lat y lon van juntas', datos.territorio.CORR_PROPIOS.every(p => p.dir && p.fuente && (p.lat == null) === (p.lon == null)));
 const D0 = datos.territorio;
 ok('corralones: los ajustes de datos.js tienen motivo', Object.values(D0.CORR_AJUSTES).every(a => a.motivo && [null, 'ferreteria', 'corralon'].includes(a.tipo)) && Object.values(D0.CORR_VERIFICAR).every(m => m.length > 10));
 

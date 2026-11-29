@@ -3,7 +3,8 @@ window.Zen = window.Zen || {};
 
 Zen.territorio = (() => {
   const T = Zen.datos.territorio, M = Zen.modelo, D = Zen.territorioDatos || null, C = Zen.corralonesDatos || null;
-  const barrios = (D && D.barrios) || [], todos = (C && C.puntos) || [];
+  const PROP = T.CORR_PROPIOS || [], propUb = PROP.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)).length;
+  const barrios = (D && D.barrios) || [], todos = M.sumarPropios((C && C.puntos) || [], PROP);
   // Corralones que cuentan para el índice: los de materiales y, si se elige, también las ferreterías.
   const ajustes = { ajustes: T.CORR_AJUSTES || {}, verificar: T.CORR_VERIFICAR || {} };
   const puntos = () => M.corralonesUsables(todos, { ...ajustes, ferre: q.ferre === 'si' });
@@ -34,6 +35,7 @@ Zen.territorio = (() => {
       <div class="f"><label for="t-ferre">Contar ferreterías<small>además de los corralones de materiales</small></label><select id="t-ferre"><option value="no">No</option><option value="si">Sí</option></select></div></div>
       <div class="grp"><h3>Las fuentes</h3><p class="note" style="margin:0 0 8px">Barrios: ${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p>
       <p class="note" style="margin:0 0 8px">Censo 2022: ${D && D.fuente.censo ? `radios de ${esc(D.fuente.censo.provincia === '50' ? 'Mendoza' : D.fuente.censo.provincia)} cruzados con los barrios el ${esc(D.fuente.generado)}. Indicadores de De Grande y Salvia y radios de Rodríguez y De Grande (CONICET), desde el REDATAM del INDEC.` : 'se cruza al convertir los barrios, con datos/radios-50.json.'}</p>
+      <p class="note" style="margin:0 0 8px">Lista propia de corralones que faltan en OSM: ${PROP.length ? `${nf.format(PROP.length)} cargados, ${nf.format(propUb)} con ubicación${PROP.length > propUb ? `. Los ${nf.format(PROP.length - propUb)} sin ubicar no cuentan en el índice hasta que se carguen sus coordenadas en datos.js (${esc(PROP.filter(p => !Number.isFinite(p.lat)).map(p => p.nombre).join(', '))})` : ''}.` : 'vacía.'}</p>
       <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(nCorr)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}. Se sacaron ${nf.format(nExcl)} comercios que no son corralones, ${nf.format(nConf)} ${nConf === 1 ? 'se confirmó' : 'se confirmaron'} con su nombre real y ${nf.format(nVerif)} quedan a verificar (borde terracota en el mapa).` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
     $('t-depto').value = q.depto; $('t-minFam').value = q.minFam; $('t-top').value = String(q.top); $('t-dist0').value = q.dist0; $('t-ferre').value = q.ferre || 'no';
     $('tInputs').addEventListener('input', e => {

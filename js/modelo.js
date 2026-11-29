@@ -181,6 +181,14 @@ Zen.modelo = (() => {
     }).filter(p => p.tipo === 'corralon' || (ferre && p.tipo === 'ferreteria'));
   }
 
+  // Suma a los puntos de OSM los corralones de la lista propia que ya tienen coordenadas.
+  // Los no verificados quedan marcados para confirmar.
+  function sumarPropios(puntos, propios) {
+    const ok = (propios || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon));
+    return (puntos || []).concat(ok.map(p => ({ id: p.id, nombre: p.nombre, tipo: 'corralon', lat: p.lat, lon: p.lon, propio: true,
+      ...(p.verificado ? {} : { verificar: `Cargado a mano (${p.dir}); falta confirmar que vende materiales y la ubicación` }) })));
+  }
+
   // Completa distCorralon (y el corralón más cercano) en los barrios que tienen centro y no traen el dato.
   function conCorralones(barrios, puntos) {
     if (!puntos || !puntos.length) return barrios;
@@ -191,5 +199,5 @@ Zen.modelo = (() => {
     });
   }
 
-  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad, distMin, corralonesUsables, conCorralones };
+  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad, distMin, corralonesUsables, sumarPropios, conCorralones };
 })();
