@@ -90,7 +90,7 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
    - Barrios: cargados desde la capa del IGN (RENABAP 2023). Cuando vuelva el servidor de datos.gob.ar, comparar con `20231205_info_publica.geojson` (trae superficie, provincia y departamento oficiales).
    - Censo 2022: ya está (`datos/radios-50.json`). Se cruza solo al convertir los barrios. Si se quiere la variable INMAT exacta, bajarla del REDATAM del INDEC por radio y reemplazar el criterio.
    - Cubiertas por parcela: definir la fuente y completar `cubiertaPrecaria`.
-   - Corralones: ya están (OpenStreetMap), con 4 excluidos, 1 confirmado (el predio sin nombre de El Challao es Materiales Lantero) y 6 a verificar. 7 de los 20 primeros barrios todavía tienen como más cercano un corralón a verificar. Verificarlos y cargar los que faltan en el municipio del piloto.
+   - Corralones: ya están (OpenStreetMap), con 4 excluidos, 2 confirmados (Materiales Lantero en El Challao y FGH Construcción en San Rafael) y 5 a verificar. Los 10 primeros barrios dependen solo de corralones confirmados; en el top 20 quedan 4 con uno a verificar (3 usan el comercio de cereal y leña de Guaymallén). Faltan en OSM varios corralones que aparecen en directorios (en San Rafael: Ladricas, Mar Mar, Instal Plac, Aceros Defer, Madrid): cargarlos en OSM o en una lista propia.
    - Pedir la clave gratuita de CARTO y cargarla en `territorio.cartoKey`.
 6. **Precios de corralón**: planilla mensual que alimente el catálogo en lugar de los precios fijos.
 7. **Pedidos y entrega con QR**: el técnico genera la lista de materiales desde el presupuesto y el pago al corralón se libera contra la entrega confirmada.

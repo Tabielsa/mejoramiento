@@ -130,12 +130,12 @@ Zen.datos = {
       'node/4857716076': { nombre: 'Pellizzoni Repuestos', tipo: null, motivo: 'Casa de repuestos' },
       'node/2292525652': { nombre: 'Ferretería Megafer', tipo: 'ferreteria', motivo: 'Ferretería etiquetada como corralón en OSM' },
       // Confirmados: tipo 'corralon' y el nombre real, que OSM no tiene
-      'way/316694593': { nombre: 'Materiales Lantero', tipo: 'corralon', motivo: 'Predio sin nombre en OSM (shop=trade, cargado en 2014). Coincide con Materiales Lantero, Av. Champagnat 2564, El Challao: el punto de un directorio comercial (-32.856218, -68.890880) cae dentro del polígono. Verificado en escritorio el 29 nov 2026, no en terreno' }
+      'way/316694593': { nombre: 'Materiales Lantero', tipo: 'corralon', motivo: 'Predio sin nombre en OSM (shop=trade, cargado en 2014). Coincide con Materiales Lantero, Av. Champagnat 2564, El Challao: el punto de un directorio comercial (-32.856218, -68.890880) cae dentro del polígono. Verificado en escritorio el 29 nov 2026, no en terreno' },
+      'node/1374830293': { nombre: 'FGH Construcción', tipo: 'corralon', motivo: 'FGH Construcción SA vende materiales de construcción, hierro, cal y herramientas en San Rafael; su dirección (Av. Sarmiento 450) se geocodifica a unos 65 m del punto de OSM. Verificado en escritorio el 29 nov 2026, no en terreno' }
     },
     // A VERIFICAR: siguen contando, pero la ficha y el mapa avisan que hay que confirmarlos en terreno.
     CORR_VERIFICAR: {
-      'node/1373782321': 'Punto sin nombre en San Rafael',
-      'node/1374830293': 'FGH existe como empresa en San Rafael, pero no está confirmado que venda materiales',
+      'node/1373782321': 'Punto sin nombre en Av. Ingeniero Ballofet y Entre Ríos, San Rafael (OSM 2011). Sobre esa avenida hay comercios de materiales (Ladricas, Mar Mar, Instal Plac), pero no se pudo saber cuál es; pesa poco porque FGH queda a menos de 1 km',
       'way/388883259': 'El nombre dice corralón, pero parece un comercio de cereal y leña',
       'way/267027954': 'Katsuda: confirmar si vende materiales de obra o solo eléctricos',
       'node/4852684549': 'Dice Uspallata, pero el punto está en el sur de la provincia, junto a El Indalo',
