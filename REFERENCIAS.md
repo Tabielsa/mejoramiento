@@ -49,6 +49,12 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
   - Criterio de Zenobia: calidad baja = promedio de las proporciones sin techo tipo 1 y sin piso tipo 1. La chapa cuenta como techo que no es tipo 1, lo que coincide con la mejora de techo del catálogo pero no necesariamente con una vivienda precaria.
 - Corralones: OpenStreetMap vía Overpass API, licencia ODbL (© OpenStreetMap contributors). Consulta en `tools/corralones.js` sobre el área ISO 3166-2 `AR-M`. La cobertura de OSM es despareja: un corralón sin mapear agranda la distancia del barrio. La distancia es en línea recta, no por calle.
   - Consulta del 29 nov 2026 (base de OSM 2026-11-29T16:05Z): 228 elementos en Mendoza, 21 clasificados como corralón y 207 como ferretería (`shop=hardware`). Hay corralones duplicados (mapeados como punto y como área) y comercios mal etiquetados en OSM (por ejemplo, un sanitario y una casa de repuestos con `shop=doityourself`). No se corrigen a mano: hay que corregirlos en OSM o validarlos en terreno. Con 21 corralones para toda la provincia, la distancia está sobreestimada en muchos barrios.
+  - Revisión del 29 nov 2026 sobre los corralones de los 20 primeros barrios (criterio de Zenobia, en `datos.js`):
+    - Excluidos por no ser corralones: Sanitario Rio Plomo (sanitarios), Aserradero Vidal (madera) y Pellizzoni Repuestos; Ferretería Megafer pasa a ferretería. Quedan 17 corralones.
+    - A verificar: un predio sin nombre en Las Heras (`way/316694593`), un punto sin nombre en San Rafael, FGH (la empresa existe en San Rafael, CUIT 30-52901405-4, pero no está confirmado su rubro), el comercio de cereal y leña que dice corralón, Katsuda, "Corralón Uspallata" (ubicado en el sur de la provincia) y uno de los dos "Corralón Las Catitas" (a unos 50 km del pueblo).
+    - Samaco sí vende materiales de construcción en Cuyo (más de 75 años, según Diario de Cuyo).
+    - Sensibilidad: los 7 primeros barrios quedan entre los 10 primeros con o sin la capa de corralones y con o sin ferreterías. El Progreso y Milagros de Tunuyán estaban en los puestos 13 y 14 solo por el aserradero; sin él caen a 225 y 245. Con los ajustes, 15 de los 20 primeros dependen de un corralón a verificar.
+    - Distancia mediana de un barrio al corralón más cercano: 9,2 km (249 de 360 barrios a más de 5 km); sumando ferreterías, 3,3 km.
 - Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
 - Mapa: Leaflet 1.9.4 (unpkg, con SRI). Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
 
@@ -68,7 +74,7 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 ## Pendientes
 - Comparar los barrios del IGN con el GeoJSON oficial de datos.gob.ar cuando vuelva el servidor (familias, superficie y departamentos).
 - Decidir si conviene la variable INMAT exacta del REDATAM del INDEC en lugar del criterio propio de calidad baja.
-- Completar y validar los corralones de OSM en los municipios del piloto (hoy 21 en toda la provincia).
+- Verificar los 7 corralones marcados (sobre todo el predio sin nombre de Las Heras) y cargar los que faltan en los municipios del piloto: hoy hay 17 en toda la provincia.
 - Pedir la clave de CARTO y definir si el uso es comercial (cambia el tope gratuito).
 - Fijar en el contrato el orden de absorción, la prioridad de recupero y el costo de cada tramo.
 - Calibrar con las cosechas de un piloto (PAR30/60/90, roll rates).

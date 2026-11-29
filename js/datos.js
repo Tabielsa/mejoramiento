@@ -122,6 +122,24 @@ Zen.datos = {
     // Fondo del mapa: CARTO claro (light_all) pide una clave gratuita desde 2026 (carto.com/basemaps/apikey);
     // sin clave pone una marca de agua. Mientras esté vacía, la vista usa el mapa estándar de OpenStreetMap.
     cartoKey: '',
+    // Revisión de los corralones de OpenStreetMap (29 nov 2026). Criterio de Zenobia; los datos de OSM no se tocan.
+    // AJUSTES: tipo null saca el punto del índice; 'ferreteria' lo cuenta solo si se suman las ferreterías.
+    CORR_AJUSTES: {
+      'node/8057486632': { nombre: 'Sanitario Rio Plomo', tipo: null, motivo: 'Venta de sanitarios, no de materiales de obra' },
+      'node/2291158585': { nombre: 'Aserradero Vidal', tipo: null, motivo: 'Aserradero: vende madera, no materiales de obra' },
+      'node/4857716076': { nombre: 'Pellizzoni Repuestos', tipo: null, motivo: 'Casa de repuestos' },
+      'node/2292525652': { nombre: 'Ferretería Megafer', tipo: 'ferreteria', motivo: 'Ferretería etiquetada como corralón en OSM' }
+    },
+    // A VERIFICAR: siguen contando, pero la ficha y el mapa avisan que hay que confirmarlos en terreno.
+    CORR_VERIFICAR: {
+      'way/316694593': 'Predio sin nombre: es el corralón más cercano de 7 de los 20 primeros barrios',
+      'node/1373782321': 'Punto sin nombre en San Rafael',
+      'node/1374830293': 'FGH existe como empresa en San Rafael, pero no está confirmado que venda materiales',
+      'way/388883259': 'El nombre dice corralón, pero parece un comercio de cereal y leña',
+      'way/267027954': 'Katsuda: confirmar si vende materiales de obra o solo eléctricos',
+      'node/4852684549': 'Dice Uspallata, pero el punto está en el sur de la provincia, junto a El Indalo',
+      'node/10991149336': 'Dice Las Catitas, pero el punto está a unos 50 km del pueblo; hay otro punto con el mismo nombre en Las Catitas'
+    },
     // Capas pendientes: campo del barrio que completan y fuente prevista
     CAPAS: [
       { id: 'calidadBaja', l: 'Materiales de baja calidad', d: 'Hogares sin techo ni piso de calidad: promedio de los que no tienen cubierta tipo 1 (membrana, baldosa, losa o teja) y de los que no tienen piso tipo 1, en los radios del Censo 2022 que cruzan el barrio, ponderados por los hogares de la parte superpuesta', f: 'Censo 2022 por radio (indicadores de De Grande y Salvia y radios de Rodríguez y De Grande, CONICET, desde el REDATAM del INDEC), con tools/censo.js' },

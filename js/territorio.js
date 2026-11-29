@@ -5,7 +5,10 @@ Zen.territorio = (() => {
   const T = Zen.datos.territorio, M = Zen.modelo, D = Zen.territorioDatos || null, C = Zen.corralonesDatos || null;
   const barrios = (D && D.barrios) || [], todos = (C && C.puntos) || [];
   // Corralones que cuentan para el índice: los de materiales y, si se elige, también las ferreterías.
-  const puntos = () => todos.filter(p => p.tipo === 'corralon' || (q.ferre === 'si' && p.tipo === 'ferreteria'));
+  const ajustes = { ajustes: T.CORR_AJUSTES || {}, verificar: T.CORR_VERIFICAR || {} };
+  const puntos = () => M.corralonesUsables(todos, { ...ajustes, ferre: q.ferre === 'si' });
+  const nCorr = M.corralonesUsables(todos, ajustes).length, nExcl = todos.filter(p => p.tipo === 'corralon' && T.CORR_AJUSTES && T.CORR_AJUSTES[p.id]).length;
+  const nVerif = Object.keys(T.CORR_VERIFICAR || {}).filter(id => todos.some(p => p.id === id)).length;
   const KEY = 'zen-territorio';
   let q = { ...T.P, sel: null }, last = null, map = null, capa = null, capaC = null, porId = {}, bs = barrios;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) q = { ...q, ...s }; } catch (e) {}
@@ -30,7 +33,7 @@ Zen.territorio = (() => {
       <div class="f"><label for="t-ferre">Contar ferreterías<small>además de los corralones de materiales</small></label><select id="t-ferre"><option value="no">No</option><option value="si">Sí</option></select></div></div>
       <div class="grp"><h3>Las fuentes</h3><p class="note" style="margin:0 0 8px">Barrios: ${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p>
       <p class="note" style="margin:0 0 8px">Censo 2022: ${D && D.fuente.censo ? `radios de ${esc(D.fuente.censo.provincia === '50' ? 'Mendoza' : D.fuente.censo.provincia)} cruzados con los barrios el ${esc(D.fuente.generado)}. Indicadores de De Grande y Salvia y radios de Rodríguez y De Grande (CONICET), desde el REDATAM del INDEC.` : 'se cruza al convertir los barrios, con datos/radios-50.json.'}</p>
-      <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(todos.filter(p => p.tipo === 'corralon').length)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}.` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
+      <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(nCorr)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}. Se sacaron ${nf.format(nExcl)} comercios que no son corralones y ${nf.format(nVerif)} quedan a verificar (borde terracota en el mapa).` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
     $('t-depto').value = q.depto; $('t-minFam').value = q.minFam; $('t-top').value = String(q.top); $('t-dist0').value = q.dist0; $('t-ferre').value = q.ferre || 'no';
     $('tInputs').addEventListener('input', e => {
       const id = e.target.id.slice(2);
@@ -58,8 +61,8 @@ Zen.territorio = (() => {
     if (!map) return;
     if (capaC) capaC.remove();
     capaC = L.layerGroup(puntos().map(p => L.circleMarker([p.lat, p.lon], {
-      radius: p.tipo === 'corralon' ? 4 : 3, color: '#EDE8DF', weight: 1, fillColor: p.tipo === 'corralon' ? '#5A6B49' : '#2E3E46', fillOpacity: .95
-    }).bindTooltip(`${esc(p.nombre || 'Sin nombre')}<br>${p.tipo === 'corralon' ? 'Corralón' : 'Ferretería'}`))).addTo(map);
+      radius: p.tipo === 'corralon' ? 4 : 3, color: p.verificar ? '#9a5a3a' : '#EDE8DF', weight: p.verificar ? 2.5 : 1, fillColor: p.tipo === 'corralon' ? '#5A6B49' : '#2E3E46', fillOpacity: .95
+    }).bindTooltip(`${esc(p.nombre || 'Sin nombre')}<br>${p.tipo === 'corralon' ? 'Corralón' : 'Ferretería'}${p.verificar ? `<br>A verificar: ${esc(p.verificar)}` : ''}`))).addTo(map);
   }
 
   function mapa() {
@@ -132,7 +135,7 @@ Zen.territorio = (() => {
         + dato(b.calidadBaja == null ? 'Sin dato' : pct(b.calidadBaja), CAPA_L.calidadBaja)
         + (b.censo ? dato(pct(b.censo.techo), 'Hogares sin techo de membrana, losa o teja (chapa y otros)') + dato(pct(b.censo.piso), 'Hogares sin piso de cerámica, baldosa o madera') + dato(pct(b.censo.cielo), 'Hogares sin cielorraso') : '')
         + dato(b.cubiertaPrecaria == null ? 'Sin dato' : pct(b.cubiertaPrecaria), CAPA_L.cubiertaPrecaria)
-        + dato(b.distCorralon == null ? 'Sin dato' : (b.distCorralon >= 1000 ? nf1.format(b.distCorralon / 1000) + ' km' : nf.format(b.distCorralon) + ' m'), b.corralon ? `${CAPA_L.distCorralon}: ${esc(b.corralon)}` : CAPA_L.distCorralon);
+        + dato(b.distCorralon == null ? 'Sin dato' : (b.distCorralon >= 1000 ? nf1.format(b.distCorralon / 1000) + ' km' : nf.format(b.distCorralon) + ' m'), b.corralonId ? `${CAPA_L.distCorralon}: ${esc(b.corralon || 'sin nombre en OSM')}${b.corralonVerificar ? ' (a verificar)' : ''}` : CAPA_L.distCorralon);
       $('tToMotor').hidden = !(b.familias > 0);
       $('tToMotor').textContent = `Llevar las ${nf.format(b.familias)} familias al motor`;
     } else {

@@ -114,6 +114,19 @@ const osm = OC.convertir({ elements: [
 ok('corralones: clasifica corralón, ferretería y descarta otros rubros', osm.map(p => `${p.id}:${p.tipo}`).join() === 'node/1:corralon,node/3:ferreteria,way/2:corralon');
 ok('corralones: toma el centro de las áreas y no repite elementos', osm.find(p => p.id === 'way/2').lat === -32.8 && osm.length === 3);
 
+// Revisión de corralones: sacar, reclasificar y marcar a verificar
+const PU = [{ id: 'n/1', tipo: 'corralon', nombre: 'Bueno', lat: 0, lon: 0 }, { id: 'n/2', tipo: 'corralon', nombre: 'Sanitario', lat: 0, lon: .01 },
+  { id: 'n/3', tipo: 'corralon', nombre: 'Ferretería', lat: 0, lon: .02 }, { id: 'n/4', tipo: 'corralon', nombre: 'Dudoso', lat: 0, lon: .03 }, { id: 'n/5', tipo: 'ferreteria', nombre: 'F', lat: 0, lon: .04 }];
+const AJ = { ajustes: { 'n/2': { tipo: null }, 'n/3': { tipo: 'ferreteria' } }, verificar: { 'n/4': 'sin nombre' } };
+const cu = modelo.corralonesUsables(PU, AJ);
+ok('corralones: los ajustes sacan y reclasifican', cu.map(p => p.id).join() === 'n/1,n/4');
+ok('corralones: los reclasificados cuentan como ferretería si se suman', modelo.corralonesUsables(PU, { ...AJ, ferre: true }).map(p => p.id).join() === 'n/1,n/3,n/4,n/5');
+ok('corralones: los dudosos siguen contando pero quedan marcados', cu[1].verificar === 'sin nombre' && !cu[0].verificar && PU[3].verificar === undefined);
+const bv = modelo.conCorralones([{ id: 'x', centro: [0, .029], distCorralon: null }], cu)[0];
+ok('corralones: el barrio sabe si su corralón está a verificar', bv.corralonId === 'n/4' && bv.corralonVerificar === 'sin nombre');
+const D0 = datos.territorio;
+ok('corralones: los ajustes de datos.js tienen motivo', Object.values(D0.CORR_AJUSTES).every(a => a.motivo && (a.tipo === null || a.tipo === 'ferreteria')) && Object.values(D0.CORR_VERIFICAR).every(m => m.length > 10));
+
 // Censo 2022: indicadores por radio y cruce con barrios (radios y barrios sintéticos)
 const CE = require('../tools/censo.js');
 const csv = '"Código de radio.","Total de hogares","Hogares sin cobertura de techo tipo 1 (Membrana)","Hogares sin cielorraso","Hogares sin piso tipo 1 (cerámica)","Superficie en km2"\n"500010101","200","100","50","20","1,5"\n"500010102","0","0","0","0","2"\n';

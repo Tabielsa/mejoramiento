@@ -172,15 +172,24 @@ Zen.modelo = (() => {
     return { d: best, p: cual };
   }
 
+  // Corralones que cuentan para el índice: aplica los ajustes de la revisión (sacar o reclasificar) y suma las
+  // ferreterías si se pide. Marca con `verificar` los que hay que confirmar en terreno.
+  function corralonesUsables(puntos, { ajustes = {}, verificar = {}, ferre = false } = {}) {
+    return (puntos || []).map(p => {
+      const a = ajustes[p.id], tipo = a ? a.tipo : p.tipo;
+      return tipo === p.tipo && !verificar[p.id] ? p : { ...p, tipo, verificar: verificar[p.id] || '' };
+    }).filter(p => p.tipo === 'corralon' || (ferre && p.tipo === 'ferreteria'));
+  }
+
   // Completa distCorralon (y el corralón más cercano) en los barrios que tienen centro y no traen el dato.
   function conCorralones(barrios, puntos) {
     if (!puntos || !puntos.length) return barrios;
     return barrios.map(b => {
       if (b.distCorralon != null || !b.centro) return b;
       const m = distMin(b.centro, puntos);
-      return { ...b, distCorralon: Math.round(m.d), corralon: m.p.nombre || '' };
+      return { ...b, distCorralon: Math.round(m.d), corralon: m.p.nombre || '', corralonId: m.p.id || '', corralonVerificar: m.p.verificar || '' };
     });
   }
 
-  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad, distMin, conCorralones };
+  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad, distMin, corralonesUsables, conCorralones };
 })();
