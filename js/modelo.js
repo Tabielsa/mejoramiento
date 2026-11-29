@@ -158,5 +158,29 @@ Zen.modelo = (() => {
     return { filas, fam, mx };
   }
 
-  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad };
+  // Distancia en metros (haversine) entre [lat, lon] y el punto más cercano de una lista [{lat, lon}].
+  function distMin(c, puntos) {
+    if (!c || !puntos || !puntos.length) return null;
+    const R = 6371008.8, rad = Math.PI / 180, [la1, lo1] = c;
+    let best = Infinity, cual = null;
+    for (const p of puntos) {
+      const dLa = (p.lat - la1) * rad, dLo = (p.lon - lo1) * rad;
+      const a = Math.sin(dLa / 2) ** 2 + Math.cos(la1 * rad) * Math.cos(p.lat * rad) * Math.sin(dLo / 2) ** 2;
+      const d = 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+      if (d < best) { best = d; cual = p; }
+    }
+    return { d: best, p: cual };
+  }
+
+  // Completa distCorralon (y el corralón más cercano) en los barrios que tienen centro y no traen el dato.
+  function conCorralones(barrios, puntos) {
+    if (!puntos || !puntos.length) return barrios;
+    return barrios.map(b => {
+      if (b.distCorralon != null || !b.centro) return b;
+      const m = distMin(b.centro, puntos);
+      return { ...b, distCorralon: Math.round(m.d), corralon: m.p.nombre || '' };
+    });
+  }
+
+  return { unit, port, costoMejora, presupuesto, cuota, ticketCartera, cascada, umbral, tir, suelo, prioridad, distMin, conCorralones };
 })();

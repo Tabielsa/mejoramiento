@@ -21,8 +21,10 @@ js/familias.js    interfaz del catálogo
 js/suelo.js       interfaz de la regularización del suelo (gráfico de caja en SVG)
 js/territorio.js  interfaz del territorio: mapa Leaflet, ranking, ficha y puente al motor
 js/territorio-datos.js  barrios y polígonos, GENERADO por tools/renabap.js (no editar a mano; hoy vacío)
+js/corralones-datos.js  corralones y ferreterías de OpenStreetMap, GENERADO por tools/corralones.js
 js/app.js         navegación por hash, arranque y puentes al motor (ticket del catálogo, cartera del suelo y del territorio)
-tools/renabap.js  convierte el GeoJSON del RENABAP en js/territorio-datos.js (filtra una provincia)
+tools/renabap.js  convierte el GeoJSON del RENABAP en js/territorio-datos.js (filtra una provincia y guarda el centro de cada barrio)
+tools/corralones.js  consulta Overpass y escribe js/corralones-datos.js
 tests/check.js    chequeos del modelo con valores de referencia
 REFERENCIAS.md    fuentes y valores detrás de cada supuesto, con fecha; qué es dato y qué es estimación
 ```
@@ -34,6 +36,7 @@ Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para q
 - Abrir `index.html` en el navegador. No hace falta servidor.
 - Después de tocar `datos.js`, `modelo.js` o `tools/renabap.js`: `node tests/check.js`. Si un cambio de supuestos es intencional, actualizar los valores esperados del test y anotar por qué en el commit.
 - Datos del territorio: `node tools/renabap.js <barrios.geojson> --provincia Mendoza`. El script detecta los nombres de campo entre varios candidatos (`CAMPOS`); si no encuentra uno obligatorio, se detiene y lista las propiedades del archivo. Nunca cargar barrios inventados en `territorio-datos.js`.
+- Corralones: `node tools/corralones.js --provincia AR-M` (código ISO 3166-2). Prueba overpass-api.de y después overpass.kumi.systems; con `--desde respuesta.json` usa una respuesta guardada. Corralón = `shop=trade` (sin rubro o `building_supplies`), `doityourself`, `building_materials` o "corralón" en el nombre; `shop=hardware` queda como ferretería y la vista decide si cuenta. Licencia ODbL: la atribución a OpenStreetMap tiene que quedar visible en el mapa.
 - Fondo del mapa: CARTO claro pide una clave gratuita desde 2026. Se carga en `datos.js → territorio.cartoKey`; mientras esté vacía, se usa el mapa estándar de OpenStreetMap.
 - Estado: cada vista guarda sus inputs en localStorage (`zen-motor`, `zen-familias`, `zen-suelo`, `zen-territorio`); el ticket viaja en `zen-ticket`, y las carteras en `zen-suelo-cartera` y `zen-territorio-cartera`. Si se cambia la forma de los datos guardados, cambiar la clave para no romper estados viejos.
 
@@ -44,7 +47,7 @@ Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para q
 - **Cascada** (`cascada`): el margen de la línea absorbe la mora primero; los tramos solo cubren el **déficit** de un ciclo (`−res × plazo/12`). El déficit bruto (antes de recuperos) se reparte según `orden` (`prorata` 2:1 por tamaño, `fil` primero o `pub` primero, y después el senior); lo que se recupera reestructurando vuelve según `prio` (`prorata`, `sen` primero o `pub` primero). Neto = bruto − recuperado. El contrato todavía no define orden ni prioridad, por eso son opciones.
 - **Umbrales** (`umbral`): bisección sobre la mora base. La vista calcula desde qué mora la línea consume capital y desde cuál pierde el senior. Con los supuestos actuales: 14,1% y 19,4% con recupero proporcional, o 28,4% si lo recuperado repone primero al senior. Esto alimenta el tablero de control.
 - **Suelo** (`suelo`): caja mensual del regularizador en USD. Antes de homologar paga gestión judicial y mensura; al homologar, el anticipo al propietario. Después cobra las cuotas, pasa al propietario su parte y paga el equipo social; al final, la escrituración. La mora del lote reasigna una parte de los lotes a otra familia que sigue pagando. Devuelve el capital necesario (punto más bajo de la caja), el mes de recuperación, la TIR anual y las familias al día en el mes 24.
-- **Territorio** (`prioridad`): índice = familias × déficit × cercanía. El déficit es el promedio de los indicadores que haya (`calidadBaja` del Censo 2022 por radio, `cubiertaPrecaria` por parcela); la cercanía es `dist0 / (dist0 + distCorralon)`, con `dist0` = 2.000 m. Una capa sin datos vale 1, así que hoy el ranking ordena solo por familias. Filtra por departamento y familias mínimas; `rel` es el índice relativo al primer barrio.
+- **Territorio** (`prioridad`): índice = familias × déficit × cercanía. El déficit es el promedio de los indicadores que haya (`calidadBaja` del Censo 2022 por radio, `cubiertaPrecaria` por parcela); la cercanía es `dist0 / (dist0 + distCorralon)`, con `dist0` = 2.000 m. `distCorralon` es la distancia en línea recta (haversine, `distMin`) del centro del barrio al corralón más cercano; la vista la calcula al cargar con `conCorralones`, salvo que el barrio ya traiga el dato. Una capa sin datos vale 1, así que hoy el ranking ordena solo por familias. Filtra por departamento y familias mínimas; `rel` es el índice relativo al primer barrio.
 - **Catálogo** (`presupuesto`): por mejora, materiales por unidad más horas de cuadrilla × (oficial + ayudante UOCRA) × factor. Encima, imprevistos y honorarios.
 
 ## Diseño
@@ -79,7 +82,7 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
    - Bajar el GeoJSON del RENABAP (`20231205_info_publica.geojson`) cuando vuelva el servidor (el 28 nov 2026 daba 502), correr `tools/renabap.js` y ajustar `CAMPOS` a los nombres reales.
    - Radios del Censo 2022 con la calidad constructiva (REDATAM o portal geoestadístico del INDEC): cruzar con los polígonos y completar `calidadBaja`.
    - Cubiertas por parcela: definir la fuente y completar `cubiertaPrecaria`.
-   - Corralones desde OpenStreetMap: completar `distCorralon`.
+   - Corralones: ya están (OpenStreetMap). Validar en terreno los que encabecen el ranking: OSM no está completo en los barrios.
    - Pedir la clave gratuita de CARTO y cargarla en `territorio.cartoKey`.
 6. **Precios de corralón**: planilla mensual que alimente el catálogo en lugar de los precios fijos.
 7. **Pedidos y entrega con QR**: el técnico genera la lista de materiales desde el presupuesto y el pago al corralón se libera contra la entrega confirmada.

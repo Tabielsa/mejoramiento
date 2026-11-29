@@ -39,7 +39,8 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
   - Dataset `registro-nacional-de-barrios-populares` (Subsecretaría de Integración Socio Urbana), corte del 5 dic 2023, ficha modificada en ago 2025. Archivos en `https://archivo.infraestructura.gob.ar/dataset/ssisu/`: `20231205_info_publica.geojson`, `20231205_info_publica_datos_barrios.csv`, `20231205_info_publica_referencias.csv` (diccionario de campos) y `.gpkg`.
   - **28 nov 2026: el servidor devolvía 502 para todos los archivos y datos.gob.ar no tiene copia propia (redirige al mismo servidor).** La vista no tiene barrios cargados; los nombres de campo de `tools/renabap.js` son candidatos sin confirmar.
 - Censo 2022 (INDEC): resultados difundidos hasta fracción y radio censal, con categorías de calidad constructiva de la vivienda. Todavía no se bajaron.
-- Corralones: OpenStreetMap (`shop=doityourself`, `hardware`, `trade`). Todavía no se bajaron.
+- Corralones: OpenStreetMap vía Overpass API, licencia ODbL (© OpenStreetMap contributors). Consulta en `tools/corralones.js` sobre el área ISO 3166-2 `AR-M`. La cobertura de OSM es despareja: un corralón sin mapear agranda la distancia del barrio. La distancia es en línea recta, no por calle.
+  - Consulta del 29 nov 2026 (base de OSM 2026-11-29T16:05Z): 228 elementos en Mendoza, 21 clasificados como corralón y 207 como ferretería (`shop=hardware`). Hay corralones duplicados (mapeados como punto y como área) y comercios mal etiquetados en OSM (por ejemplo, un sanitario y una casa de repuestos con `shop=doityourself`). No se corrigen a mano: hay que corregirlos en OSM o validarlos en terreno. Con 21 corralones para toda la provincia, la distancia está sobreestimada en muchos barrios.
 - Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
 - Mapa: Leaflet 1.9.4 (unpkg, con SRI). Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
 
@@ -58,6 +59,7 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 
 ## Pendientes
 - Bajar el GeoJSON del RENABAP y los radios del Censo 2022, y completar las capas del índice de territorio.
+- Completar y validar los corralones de OSM en los municipios del piloto (hoy 21 en toda la provincia).
 - Pedir la clave de CARTO y definir si el uso es comercial (cambia el tope gratuito).
 - Fijar en el contrato el orden de absorción, la prioridad de recupero y el costo de cada tramo.
 - Calibrar con las cosechas de un piloto (PAR30/60/90, roll rates).

@@ -90,5 +90,29 @@ near('renabap: superficie calculada del polígono, ha', area(cuad(-68.8, -32.9, 
 let err = ''; try { convertir({ features: [{ properties: { nom: 'x' }, geometry: null }] }); } catch (e) { err = e.message; }
 ok('renabap: si falta un campo obligatorio, avisa y lista las propiedades', /familias/.test(err) && /nom/.test(err));
 
+const { centro } = require('../tools/renabap.js');
+const cc = centro(cuad(-68.8, -32.9, .01));
+ok('renabap: centro del polígono', Math.abs(cc[0] + 32.895) < 1e-6 && Math.abs(cc[1] + 68.795) < 1e-6);
+
+// Corralones: distancia y conversión de OpenStreetMap (puntos sintéticos)
+// 0,01° de latitud son unos 1.112 m
+near('corralones: distancia al más cercano, m', modelo.distMin([-32.9, -68.8], [{ lat: -32.91, lon: -68.8 }, { lat: -32.95, lon: -68.8 }]).d, 1112, 2);
+ok('corralones: sin puntos no hay distancia', modelo.distMin([-32.9, -68.8], []) === null);
+const BC = modelo.conCorralones([{ id: 'a', centro: [-32.9, -68.8], distCorralon: null }, { id: 'b', centro: null, distCorralon: null }, { id: 'c', centro: [-32.9, -68.8], distCorralon: 50 }], [{ lat: -32.91, lon: -68.8, nombre: 'Corralón X' }]);
+ok('corralones: completa la distancia y el nombre del corralón', BC[0].distCorralon === 1112 && BC[0].corralon === 'Corralón X');
+ok('corralones: respeta el dato que ya trae el barrio y los barrios sin centro', BC[1].distCorralon === null && BC[2].distCorralon === 50);
+const pc = modelo.prioridad([{ id: 'a', nombre: 'A', familias: 100, distCorralon: 0 }, { id: 'b', nombre: 'B', familias: 150, distCorralon: 4000 }], { dist0: 2000 });
+ok('corralones: un corralón cerca compensa menos familias', pc.filas[0].id === 'a' && Math.abs(pc.filas[1].indice - 50) < 1e-9);
+const OC = require('../tools/corralones.js');
+const osm = OC.convertir({ elements: [
+  { type: 'node', id: 1, lat: -32.9, lon: -68.8, tags: { shop: 'trade', trade: 'building_supplies', name: 'Materiales Uno' } },
+  { type: 'way', id: 2, center: { lat: -32.8, lon: -68.7 }, tags: { shop: 'hardware', name: 'Corralón Dos' } },
+  { type: 'node', id: 3, lat: -32.7, lon: -68.6, tags: { shop: 'hardware', name: 'Ferretería Tres' } },
+  { type: 'node', id: 4, lat: -32.6, lon: -68.5, tags: { shop: 'trade', trade: 'plumbing' } },
+  { type: 'node', id: 1, lat: -32.9, lon: -68.8, tags: { shop: 'trade', name: 'Materiales Uno' } }
+] });
+ok('corralones: clasifica corralón, ferretería y descarta otros rubros', osm.map(p => `${p.id}:${p.tipo}`).join() === 'node/1:corralon,node/3:ferreteria,way/2:corralon');
+ok('corralones: toma el centro de las áreas y no repite elementos', osm.find(p => p.id === 'way/2').lat === -32.8 && osm.length === 3);
+
 console.log(fails ? `\n${fails} chequeo(s) fallaron` : '\nTodo en orden');
 process.exit(fails ? 1 : 0);

@@ -46,6 +46,21 @@ function area(g) {
   if (g.type === 'MultiPolygon') return g.coordinates.reduce((a, p) => a + pol(p), 0);
   return 0;
 }
+// Centroide [lat, lon] del anillo exterior más grande (para medir la distancia al corralón).
+function centro(g) {
+  if (!g) return null;
+  const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+  let best = null, bestA = -1;
+  for (const p of polys) { const a = areaAnillo(p[0]); if (a > bestA) { bestA = a; best = p[0]; } }
+  if (!best) return null;
+  let A = 0, cx = 0, cy = 0;
+  for (let i = 0, j = best.length - 1; i < best.length; j = i++) {
+    const f = best[j][0] * best[i][1] - best[i][0] * best[j][1];
+    A += f; cx += (best[j][0] + best[i][0]) * f; cy += (best[j][1] + best[i][1]) * f;
+  }
+  if (Math.abs(A) < 1e-14) { const n = best.length; return [best.reduce((s, q) => s + q[1], 0) / n, best.reduce((s, q) => s + q[0], 0) / n]; }
+  return [Math.round(cy / (3 * A) * 1e5) / 1e5, Math.round(cx / (3 * A) * 1e5) / 1e5];
+}
 const redondear = (c, d = 5) => Array.isArray(c[0]) ? c.map(x => redondear(x, d)) : c.map(v => Math.round(v * 10 ** d) / 10 ** d);
 const num = v => { if (v == null || v === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
@@ -63,8 +78,8 @@ function convertir(gj, { provincia = 'Mendoza' } = {}) {
       depto: c.depto ? String(p[c.depto] ?? '').trim() : '',
       familias: num(p[c.familias]) ?? 0,
       sup: supDato ?? Math.round(area(f.geometry)), supCalc: supDato == null,
-      registro: true, alta: c.alta ? String(p[c.alta] ?? '') : '',
-      // Lugares para las capas que faltan: se completan cuando estén los datos.
+      registro: true, alta: c.alta ? String(p[c.alta] ?? '') : '', centro: centro(f.geometry),
+      // Lugares para las capas que faltan. distCorralon lo completa la vista con js/corralones-datos.js.
       calidadBaja: null, cubiertaPrecaria: null, distCorralon: null
     });
     features.push({ type: 'Feature', properties: { id }, geometry: f.geometry && { type: f.geometry.type, coordinates: redondear(f.geometry.coordinates) } });
@@ -86,4 +101,4 @@ function main() {
 }
 
 if (require.main === module) main();
-module.exports = { convertir, area, detectar };
+module.exports = { convertir, area, centro, detectar };

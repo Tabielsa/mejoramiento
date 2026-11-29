@@ -2,10 +2,12 @@
 window.Zen = window.Zen || {};
 
 Zen.territorio = (() => {
-  const T = Zen.datos.territorio, M = Zen.modelo, D = Zen.territorioDatos || null;
-  const barrios = (D && D.barrios) || [];
+  const T = Zen.datos.territorio, M = Zen.modelo, D = Zen.territorioDatos || null, C = Zen.corralonesDatos || null;
+  const barrios = (D && D.barrios) || [], todos = (C && C.puntos) || [];
+  // Corralones que cuentan para el índice: los de materiales y, si se elige, también las ferreterías.
+  const puntos = () => todos.filter(p => p.tipo === 'corralon' || (q.ferre === 'si' && p.tipo === 'ferreteria'));
   const KEY = 'zen-territorio';
-  let q = { ...T.P, sel: null }, last = null, map = null, capa = null, porId = {};
+  let q = { ...T.P, sel: null }, last = null, map = null, capa = null, capaC = null, porId = {}, bs = barrios;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) q = { ...q, ...s }; } catch (e) {}
 
   const $ = id => document.getElementById(id);
@@ -24,22 +26,39 @@ Zen.territorio = (() => {
       <div class="f"><label for="t-minFam">Familias mínimas<small>por barrio</small></label><input id="t-minFam" type="number" min="0" step="10" inputmode="decimal"></div>
       <div class="f"><label for="t-top">Barrios en el ranking<small>los primeros</small></label><select id="t-top"><option>10</option><option>20</option><option>50</option><option>100</option></select></div></div>
       <div class="grp"><h3>El índice</h3>
-      <div class="f"><label for="t-dist0">Distancia de referencia<small>metros al corralón en que la cercanía vale 0,5</small></label><input id="t-dist0" type="number" min="100" step="100" inputmode="decimal"></div></div>
-      <div class="grp"><h3>La fuente</h3><p class="note" style="margin:0 0 8px">${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'Sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p></div>`;
-    $('t-depto').value = q.depto; $('t-minFam').value = q.minFam; $('t-top').value = String(q.top); $('t-dist0').value = q.dist0;
+      <div class="f"><label for="t-dist0">Distancia de referencia<small>metros al corralón en que la cercanía vale 0,5</small></label><input id="t-dist0" type="number" min="100" step="100" inputmode="decimal"></div>
+      <div class="f"><label for="t-ferre">Contar ferreterías<small>además de los corralones de materiales</small></label><select id="t-ferre"><option value="no">No</option><option value="si">Sí</option></select></div></div>
+      <div class="grp"><h3>Las fuentes</h3><p class="note" style="margin:0 0 8px">Barrios: ${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p>
+      <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(todos.filter(p => p.tipo === 'corralon').length)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}.` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
+    $('t-depto').value = q.depto; $('t-minFam').value = q.minFam; $('t-top').value = String(q.top); $('t-dist0').value = q.dist0; $('t-ferre').value = q.ferre || 'no';
     $('tInputs').addEventListener('input', e => {
       const id = e.target.id.slice(2);
-      if (id === 'depto') q.depto = e.target.value;
+      if (id === 'depto' || id === 'ferre') q[id] = e.target.value;
       else { const v = parseFloat(e.target.value); if (isNaN(v) || v < 0 || (id === 'dist0' && v < 100)) return; q[id] = v; }
       render(true);
     });
     $('tRank').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) elegir(tr.dataset.id, true); });
     $('tRank').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); elegir(tr.dataset.id, true); } });
     $('tToMotor').addEventListener('click', () => { const b = last && last.filas.find(f => f.id === q.sel); if (b) Zen.app.territorio.set({ N: Math.round(b.familias), barrio: b.nombre, id: b.id }); });
+  }
+
+  function capas() {
+    const conCapa = T.CAPAS.filter(c => bs.some(b => b[c.id] != null));
+    $('tCapasTitle').textContent = conCapa.length === T.CAPAS.length ? 'El índice ya usa las tres capas' : conCapa.length ? `El índice ya usa ${conCapa.map(c => c.l.toLowerCase()).join(' y ')}; faltan ${T.CAPAS.length - conCapa.length} capas` : 'Qué falta para que el índice mida el déficit';
+    $('tCapasSub').textContent = 'Mientras una capa no tenga datos vale 1 y no cambia el orden.' + (conCapa.length ? '' : ' Hoy el ranking ordena solo por familias.');
     $('tCapas').innerHTML = T.CAPAS.map(c => {
-      const n = barrios.filter(b => b[c.id] != null).length;
-      return `<div class="capa"><b>${c.l}</b><span>${c.d}.</span><small>${n ? `Con dato en ${nf.format(n)} de ${nf.format(barrios.length)} barrios.` : 'Sin datos todavía.'} Fuente prevista: ${c.f}.</small></div>`;
+      const n = bs.filter(b => b[c.id] != null).length;
+      const extra = c.id === 'distCorralon' && todos.length ? `Hay ${nf.format(puntos().length)} puntos de OpenStreetMap cargados${barrios.length ? '' : '; la distancia se calcula cuando estén los barrios'}.` : '';
+      return `<div class="capa"><b>${c.l}</b><span>${c.d}.</span><small>${n ? `Con dato en ${nf.format(n)} de ${nf.format(bs.length)} barrios.` : 'Sin datos en los barrios todavía.'} ${extra} Fuente: ${c.f}.</small></div>`;
     }).join('');
+  }
+
+  function capaCorralones() {
+    if (!map) return;
+    if (capaC) capaC.remove();
+    capaC = L.layerGroup(puntos().map(p => L.circleMarker([p.lat, p.lon], {
+      radius: p.tipo === 'corralon' ? 4 : 3, color: '#EDE8DF', weight: 1, fillColor: p.tipo === 'corralon' ? '#5A6B49' : '#2E3E46', fillOpacity: .95
+    }).bindTooltip(`${esc(p.nombre || 'Sin nombre')}<br>${p.tipo === 'corralon' ? 'Corralón' : 'Ferretería'}`))).addTo(map);
   }
 
   function mapa() {
@@ -48,6 +67,7 @@ Zen.territorio = (() => {
     const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
     if (T.cartoKey) L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' + encodeURIComponent(T.cartoKey), { maxZoom: 19, attribution: osm + ', &copy; <a href="https://carto.com/attributions">CARTO</a>, barrios del RENABAP' }).addTo(map);
     else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm + ', barrios del RENABAP' }).addTo(map);
+    capaCorralones();
     if (D && D.geo) {
       capa = L.geoJSON(D.geo, { style: estilo, onEachFeature: (f, l) => { porId[f.properties.id] = l; l.on('click', () => elegir(f.properties.id, false)); } }).addTo(map);
       const b = capa.getBounds(); if (b.isValid()) map.fitBounds(b, { padding: [16, 16] });
@@ -68,16 +88,18 @@ Zen.territorio = (() => {
 
   function render(refit) {
     try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) {}
-    const R = M.prioridad(barrios, q); last = R; R.porId = Object.fromEntries(R.filas.map(f => [f.id, f]));
+    bs = M.conCorralones(barrios, puntos());
+    const R = M.prioridad(bs, q); last = R; R.porId = Object.fromEntries(R.filas.map(f => [f.id, f]));
     const top = R.filas.slice(0, q.top), famTop = top.reduce((s, f) => s + f.familias, 0), famTot = barrios.reduce((s, b) => s + (b.familias || 0), 0);
     const k = (v, l, big = false) => `<div class="kpi${big ? ' big' : ''}"><b>${v}</b><span>${l}</span></div>`;
     $('tVacio').hidden = !!barrios.length;
 
     if (!barrios.length) {
       $('tHead').textContent = 'Todavía no hay barrios cargados para priorizar';
-      $('tKpis').innerHTML = k('Sin datos', 'Falta convertir el GeoJSON del RENABAP', true);
+      $('tKpis').innerHTML = k('Sin barrios', 'Falta convertir el GeoJSON del RENABAP', true)
+        + (todos.length ? k(nf.format(puntos().length), q.ferre === 'si' ? 'Corralones y ferreterías de OpenStreetMap' : 'Corralones de OpenStreetMap') : '');
       $('tRankTitle').textContent = 'Ranking de barrios'; $('tRankSub').textContent = 'Aparece cuando se carguen los barrios del registro.';
-      $('tRank').innerHTML = ''; $('tMapSub').textContent = 'Sin barrios cargados.';
+      $('tRank').innerHTML = ''; $('tMapSub').textContent = todos.length ? 'Sin barrios cargados. Los puntos verdes son los corralones de OpenStreetMap.' : 'Sin barrios cargados.';
     } else {
       const zona = q.depto || (D.fuente.provincia || 'la provincia');
       $('tHead').textContent = !R.filas.length ? 'Ningún barrio cumple el filtro'
@@ -87,16 +109,16 @@ Zen.territorio = (() => {
         + k(nf.format(barrios.length), 'Barrios del registro cargados')
         + k(nf.format(famTot), 'Familias en todos los barrios cargados')
         + k(R.filas[0] ? esc(R.filas[0].nombre) : 'Ninguno', 'Primer barrio del ranking')
-        + k(nf.format(T.CAPAS.filter(c => barrios.some(b => b[c.id] != null)).length) + ' de ' + T.CAPAS.length, 'Capas de déficit y cercanía con datos');
+        + k(nf.format(T.CAPAS.filter(c => bs.some(b => b[c.id] != null)).length) + ' de ' + T.CAPAS.length, 'Capas de déficit y cercanía con datos');
       const soloFam = R.filas.every(f => f.faltan.length === T.CAPAS.length);
       $('tRankTitle').textContent = R.filas[0] ? `${R.filas[0].nombre} encabeza el ranking con ${nf.format(R.filas[0].familias)} familias` : 'Ranking de barrios';
       $('tRankSub').textContent = soloFam ? 'Por ahora ordena solo por familias: faltan las capas de déficit constructivo y de cercanía al corralón.' : 'Índice relativo al primer barrio (100). Tocá una fila para verla en el mapa.';
       $('tRank').innerHTML = top.map(f => `<tr data-id="${esc(f.id)}" tabindex="0"${f.id === q.sel ? ' class="on" aria-selected="true"' : ''}><td>${f.rank}</td><td><b>${esc(f.nombre)}</b>${f.depto ? `<small>${esc(f.depto)}</small>` : ''}</td><td>${nf.format(f.familias)}</td><td>${ha(f.sup)}${f.supCalc ? '<small>calculada</small>' : ''}</td><td>${f.registro ? 'RENABAP' : 'No'}</td><td><b>${Math.round(f.rel * 100)}</b></td></tr>`).join('');
-      $('tMapSub').textContent = `Cuanto más oscuro el barrio, más alto su índice.${R.filas.length < barrios.length ? ' Los barrios fuera del filtro aparecen casi transparentes.' : ''}${T.cartoKey ? '' : ' Fondo de OpenStreetMap hasta cargar una clave de CARTO.'}`;
+      $('tMapSub').textContent = `Cuanto más oscuro el barrio, más alto su índice.${todos.length ? ' Los puntos verdes son corralones.' : ''}${R.filas.length < barrios.length ? ' Los barrios fuera del filtro aparecen casi transparentes.' : ''}${T.cartoKey ? '' : ' Fondo de OpenStreetMap hasta cargar una clave de CARTO.'}`;
     }
 
     // Ficha del barrio elegido
-    const b = q.sel && R.porId[q.sel], todo = q.sel && barrios.find(x => x.id === q.sel);
+    const b = q.sel && R.porId[q.sel], todo = q.sel && bs.find(x => x.id === q.sel);
     if (b) {
       $('tSelTitle').textContent = `${b.nombre}: ${nf.format(b.familias)} familias, puesto ${b.rank} de ${nf.format(R.filas.length)}`;
       $('tSelSub').textContent = [b.depto, b.registro ? `en el RENABAP${b.alta ? ' desde ' + b.alta : ''}` : 'fuera del registro'].filter(Boolean).join(', ') + '.';
@@ -106,7 +128,7 @@ Zen.territorio = (() => {
         + dato(b.sup > 0 ? nf.format(b.familias / (b.sup / 10000)) : 'Sin dato', 'Familias por hectárea')
         + dato(b.calidadBaja == null ? 'Sin dato' : pct(b.calidadBaja), CAPA_L.calidadBaja)
         + dato(b.cubiertaPrecaria == null ? 'Sin dato' : pct(b.cubiertaPrecaria), CAPA_L.cubiertaPrecaria)
-        + dato(b.distCorralon == null ? 'Sin dato' : nf.format(b.distCorralon) + ' m', CAPA_L.distCorralon);
+        + dato(b.distCorralon == null ? 'Sin dato' : (b.distCorralon >= 1000 ? nf1.format(b.distCorralon / 1000) + ' km' : nf.format(b.distCorralon) + ' m'), b.corralon ? `${CAPA_L.distCorralon}: ${esc(b.corralon)}` : CAPA_L.distCorralon);
       $('tToMotor').hidden = !(b.familias > 0);
       $('tToMotor').textContent = `Llevar las ${nf.format(b.familias)} familias al motor`;
     } else {
@@ -116,7 +138,8 @@ Zen.territorio = (() => {
     }
 
     mapa();
-    if (map) { map.invalidateSize(); if (capa) capa.setStyle(estilo); }
+    capas();
+    if (map) { map.invalidateSize(); if (capa) capa.setStyle(estilo); capaCorralones(); }
     else if (typeof L === 'undefined') $('tMap').innerHTML = '<p class="note" style="padding:16px">No se pudo cargar el mapa (Leaflet viene de internet). El ranking funciona igual.</p>';
     if (refit && capa && R.filas.length) {
       const g = L.featureGroup(R.filas.map(f => porId[f.id]).filter(Boolean)), bd = g.getBounds();
