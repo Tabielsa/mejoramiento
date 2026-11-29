@@ -20,7 +20,7 @@ js/motor.js       interfaz del motor
 js/familias.js    interfaz del catálogo
 js/suelo.js       interfaz de la regularización del suelo (gráfico de caja en SVG)
 js/territorio.js  interfaz del territorio: mapa Leaflet, ranking, ficha y puente al motor
-js/territorio-datos.js  barrios y polígonos, GENERADO por tools/renabap.js (no editar a mano; hoy vacío)
+js/territorio-datos.js  360 barrios de Mendoza con polígonos, censo y servicios, GENERADO por tools/renabap.js (no editar a mano)
 js/corralones-datos.js  corralones y ferreterías de OpenStreetMap, GENERADO por tools/corralones.js
 js/app.js         navegación por hash, arranque y puentes al motor (ticket del catálogo, cartera del suelo y del territorio)
 tools/renabap.js  convierte el GeoJSON del RENABAP en js/territorio-datos.js (filtra una provincia y guarda el centro de cada barrio)
@@ -37,7 +37,11 @@ Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para q
 
 - Abrir `index.html` en el navegador. No hace falta servidor.
 - Después de tocar `datos.js`, `modelo.js` o `tools/renabap.js`: `node tests/check.js`. Si un cambio de supuestos es intencional, actualizar los valores esperados del test y anotar por qué en el commit.
-- Datos del territorio: `node tools/renabap.js <barrios.geojson> --provincia Mendoza`. El script detecta los nombres de campo entre varios candidatos (`CAMPOS`); si no encuentra uno obligatorio, se detiene y lista las propiedades del archivo. Nunca cargar barrios inventados en `territorio-datos.js`.
+- Datos del territorio: hoy salen de la capa del IGN `ign_riesgo:barrios_renabap_2023` (el servidor de datos.gob.ar daba 502). Para regenerarlos:
+  1. Bajar el recuadro de Mendoza del WFS: `https://wms.ign.gob.ar/geoserver/ign_riesgo/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=ign_riesgo:barrios_renabap_2023&outputFormat=application/json&srsName=EPSG:4326&bbox=-70.6,-37.6,-66.5,-32.0` (unos 380 KB, 373 barrios).
+  2. `node tools/renabap.js ign_mendoza.geojson --provincia Mendoza --fuente "RENABAP 2023, capa del Instituto Geográfico Nacional (ign_riesgo:barrios_renabap_2023)"`.
+  La capa no trae provincia ni departamento: el script se queda con los barrios cuyo centro (o la mayoría de sus vértices, para franjas sobre un límite) cae en un radio de `datos/radios-50.json`, y toma el departamento de ese radio. Con el GeoJSON de datos.gob.ar, que sí trae provincia, el mismo comando sin `--fuente`.
+- Conversión general: `node tools/renabap.js <barrios.geojson> --provincia Mendoza`. El script detecta los nombres de campo entre varios candidatos (`CAMPOS`); si no encuentra uno obligatorio, se detiene y lista las propiedades del archivo. Nunca cargar barrios inventados en `territorio-datos.js`.
 - Censo 2022: `node tools/censo.js --radios radios2022_v1.0.shp --indicadores "Indicadores de hogares. Radios, 2022.csv" --provincia 50` regenera `datos/radios-50.json` (los archivos de origen están en CONICET; ver REFERENCIAS.md). Al convertir barrios de Mendoza, `tools/renabap.js` usa ese archivo solo (o el que se pase con `--censo`) y completa `calidadBaja` y `censo` (techo, piso, cielorraso, radios y cobertura) en cada barrio.
 - Corralones: `node tools/corralones.js --provincia AR-M` (código ISO 3166-2). Prueba overpass-api.de y después overpass.kumi.systems; con `--desde respuesta.json` usa una respuesta guardada. Corralón = `shop=trade` (sin rubro o `building_supplies`), `doityourself`, `building_materials` o "corralón" en el nombre; `shop=hardware` queda como ferretería y la vista decide si cuenta. Licencia ODbL: la atribución a OpenStreetMap tiene que quedar visible en el mapa.
 - Fondo del mapa: CARTO claro pide una clave gratuita desde 2026. Se carga en `datos.js → territorio.cartoKey`; mientras esté vacía, se usa el mapa estándar de OpenStreetMap.
@@ -72,7 +76,7 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
 - Estructura de capital: propuesta preliminar de Zenobia, con tramo filantrópico de 20% y público de 10% (subordinado total de 30%) que comparten las primeras pérdidas 2:1.
 - Capital catalítico: GIIN (primera pérdida catalítica); Quipu, Colombia (scoring alternativo, BID Lab CO-G1050 con US$700.000 en recuperación contingente, Kiva y un piloto DeFi con Mercy Corps).
 - Suelo: Terra Nova Regularizações Fundiárias (Albuquerque, Lincoln Institute, 2013). Ley 27.453: los inmuebles de los barrios del RENABAP están declarados de utilidad pública; sin avenimiento, la AABE va a juicio. Hay un proyecto de ley que propone derogar el esquema de expropiación (verificar su estado).
-- Territorio: RENABAP en datos.gob.ar (corte del 5 dic 2023; el servidor de archivos daba 502 el 28 nov 2026, la vista está sin datos). Censo 2022 por radio: indicadores de hogares de De Grande y Salvia y radios de Rodríguez y De Grande (CONICET, desde REDATAM del INDEC). Corralones de OpenStreetMap. Fondo CARTO `light_all` con clave gratuita; sin clave, OpenStreetMap. Los pesos del índice son estimación de Zenobia.
+- Territorio: barrios del RENABAP 2023 desde la capa del IGN (360 barrios y 26.432 familias en Mendoza); el GeoJSON de datos.gob.ar daba 502 en nov 2026. Censo 2022 por radio: indicadores de hogares de De Grande y Salvia y radios de Rodríguez y De Grande (CONICET, desde REDATAM del INDEC). Corralones de OpenStreetMap. Fondo CARTO `light_all` con clave gratuita; sin clave, OpenStreetMap. Los pesos del índice son estimación de Zenobia.
 - Los valores del motor (estructura central, obras por técnico, elasticidad de la mora, efecto del operador) y las cantidades y rendimientos del catálogo son **estimaciones de Zenobia sin validar**.
 
 ## Próximos pasos
@@ -82,7 +86,7 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
 3. **Validar el suelo** con un caso real: valor del suelo, honorarios judiciales y de mensura, y qué porcentaje aceptaría un propietario.
 4. **Scoring con datos alternativos** (lección de Quipu): pagos del lote, fotos del avance de obra y referencias del técnico, para reemplazar la elasticidad fija de la mora.
 5. **Datos del territorio** (la vista `#territorio` ya está armada, sin datos):
-   - Bajar el GeoJSON del RENABAP (`20231205_info_publica.geojson`) cuando vuelva el servidor (el 28 nov 2026 daba 502), correr `tools/renabap.js` y ajustar `CAMPOS` a los nombres reales.
+   - Barrios: cargados desde la capa del IGN (RENABAP 2023). Cuando vuelva el servidor de datos.gob.ar, comparar con `20231205_info_publica.geojson` (trae superficie, provincia y departamento oficiales).
    - Censo 2022: ya está (`datos/radios-50.json`). Se cruza solo al convertir los barrios. Si se quiere la variable INMAT exacta, bajarla del REDATAM del INDEC por radio y reemplazar el criterio.
    - Cubiertas por parcela: definir la fuente y completar `cubiertaPrecaria`.
    - Corralones: ya están (OpenStreetMap). Validar en terreno los que encabecen el ranking: OSM no está completo en los barrios.

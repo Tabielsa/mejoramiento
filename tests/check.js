@@ -135,6 +135,23 @@ const zig = Array.from({ length: 50 }, (_, i) => [i / 49, (i % 2) * 1e-6]).conca
 ok('censo: la simplificación saca vértices a menos de 5 m de la línea', CE.simplificar(zig).length < 10);
 const cvc = convertir({ type: 'FeatureCollection', features: [{ ...feat(1, 'Mendoza', 50), geometry: { type: 'Polygon', coordinates: [[[.5, 0], [1.5, 0], [1.5, 1], [.5, 1], [.5, 0]]] } }] }, { provincia: 'Mendoza', radios: RAD });
 ok('renabap: con radios completa calidadBaja y el detalle del censo', Math.abs(cvc.barrios[0].calidadBaja - .34) < .01 && cvc.barrios[0].censo.radios.length === 2);
+// Capa del IGN: sin provincia ni departamento, el recorte y el departamento salen de los radios
+const RADP = CE.preparar({ radios: [
+  { link: 'a', depto: 'LUJAN DE CUYO', hog: 100, sup: 1, techo: .3, piso: .1, cielo: .2, g: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+  { link: 'b', depto: 'LAVALLE', hog: 100, sup: 1, techo: .3, piso: .1, cielo: .2, g: [[[1.02, 0], [2, 0], [2, 1], [1.02, 1], [1.02, 0]]] }] });
+const ign = (gid, nombre, fam, geom) => ({ type: 'Feature', properties: { gid, nombre_bar: nombre, cantidad_f: fam, clasificac: 'Asentamiento', categoria: 'Alto', agua_corri: 'Conexión irregular' }, geometry: geom });
+const cvi = convertir({ type: 'FeatureCollection', features: [
+  ign(1, 'Adentro', 40, cuad(.2, .2, .1)),
+  ign(2, 'Afuera', 90, cuad(5, 5, .1)),
+  // Franja angosta sobre la calle entre los dos radios: el centro cae en el hueco, la mayoría de los vértices en "b"
+  ign(3, 'Calle', 30, { type: 'Polygon', coordinates: [[[.99, .5], [1.5, .5], [1.6, .5], [1.7, .5], [1.7, .51], [1.6, .51], [1.5, .51], [.99, .51], [.99, .5]]] })
+] }, { radios: RADP });
+ok('renabap IGN: sin campo de provincia recorta con los radios del censo', cvi.barrios.map(b => b.nombre).join() === 'Adentro,Calle' && cvi.fuera === 1);
+ok('renabap IGN: el departamento sale del radio, con mayúsculas de nombre', cvi.barrios[0].depto === 'Lujan de Cuyo');
+ok('renabap IGN: un barrio angosto sobre un límite va al radio con más vértices', cvi.barrios[1].depto === 'Lavalle');
+ok('renabap IGN: guarda clasificación, vulnerabilidad y servicios', cvi.barrios[0].clasif === 'Asentamiento' && cvi.barrios[0].vulnerab === 'Alto' && cvi.barrios[0].servicios.agua === 'Conexión irregular');
+let errP = ''; try { convertir({ features: [ign(1, 'X', 1, cuad(0, 0, .1))] }); } catch (e) { errP = e.message; }
+ok('renabap IGN: sin provincia ni radios avisa', /provincia/.test(errP));
 const pcen = modelo.prioridad([{ id: 'a', nombre: 'A', familias: 100, calidadBaja: .5 }, { id: 'b', nombre: 'B', familias: 300, calidadBaja: .1 }], {});
 ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[0].id === 'a' && Math.abs(pcen.filas[0].indice - 50) < 1e-9);
 

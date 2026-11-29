@@ -66,8 +66,8 @@ Zen.territorio = (() => {
     if (map || typeof L === 'undefined') return;
     map = L.map('tMap', { scrollWheelZoom: false }).setView(T.centro, T.zoom);
     const osm = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>';
-    if (T.cartoKey) L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' + encodeURIComponent(T.cartoKey), { maxZoom: 19, attribution: osm + ', &copy; <a href="https://carto.com/attributions">CARTO</a>, barrios del RENABAP' }).addTo(map);
-    else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm + ', barrios del RENABAP' }).addTo(map);
+    if (T.cartoKey) L.tileLayer('https://basemaps.cartocdn.com/rastertiles/light_all/{z}/{x}/{y}.png?key=' + encodeURIComponent(T.cartoKey), { maxZoom: 19, attribution: osm + ', &copy; <a href="https://carto.com/attributions">CARTO</a>, barrios: RENABAP 2023 vía <a href="https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG">IGN</a>' }).addTo(map);
+    else L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: osm + ', barrios: RENABAP 2023 vía <a href="https://www.ign.gob.ar/NuestrasActividades/InformacionGeoespacial/CapasSIG">IGN</a>' }).addTo(map);
     capaCorralones();
     if (D && D.geo) {
       capa = L.geoJSON(D.geo, { style: estilo, onEachFeature: (f, l) => { porId[f.properties.id] = l; l.on('click', () => elegir(f.properties.id, false)); } }).addTo(map);
@@ -122,7 +122,8 @@ Zen.territorio = (() => {
     const b = q.sel && R.porId[q.sel], todo = q.sel && bs.find(x => x.id === q.sel);
     if (b) {
       $('tSelTitle').textContent = `${b.nombre}: ${nf.format(b.familias)} familias, puesto ${b.rank} de ${nf.format(R.filas.length)}`;
-      $('tSelSub').textContent = [b.depto, b.registro ? `en el RENABAP${b.alta ? ' desde ' + b.alta : ''}` : 'fuera del registro'].filter(Boolean).join(', ') + '.'
+      $('tSelSub').textContent = [b.depto, b.clasif, b.registro ? `en el RENABAP${b.alta ? ' desde ' + b.alta : ''}` : 'fuera del registro', b.vulnerab ? `vulnerabilidad estructural ${b.vulnerab.toLowerCase().replace(/o$/, 'a')} según el IGN` : ''].filter(Boolean).join(', ') + '.'
+        + (b.servicios && (b.servicios.agua || b.servicios.cloaca || b.servicios.energia) ? ` Lo que tiene la mayoría: ${[['agua', b.servicios.agua], ['cloaca', b.servicios.cloaca], ['luz', b.servicios.energia]].filter(x => x[1]).map(([k, s]) => `${k}, ${s.charAt(0).toLowerCase() + s.slice(1)}`).join('; ')}.` : '')
         + (b.censo ? ` Censo 2022: ${b.censo.radios.length} ${b.censo.radios.length === 1 ? 'radio cruza' : 'radios cruzan'} el barrio${b.censo.cobertura < .9 ? `, con datos para el ${pct(b.censo.cobertura)} de su superficie` : ''}.` : '');
       const dato = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
       $('tFicha').innerHTML = dato(nf.format(b.familias), 'Familias')
