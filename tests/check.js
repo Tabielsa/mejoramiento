@@ -124,8 +124,10 @@ ok('corralones: los reclasificados cuentan como ferretería si se suman', modelo
 ok('corralones: los dudosos siguen contando pero quedan marcados', cu[1].verificar === 'sin nombre' && !cu[0].verificar && PU[3].verificar === undefined);
 const bv = modelo.conCorralones([{ id: 'x', centro: [0, .029], distCorralon: null }], cu)[0];
 ok('corralones: el barrio sabe si su corralón está a verificar', bv.corralonId === 'n/4' && bv.corralonVerificar === 'sin nombre');
+const cn = modelo.corralonesUsables([{ id: 'w/9', tipo: 'corralon', nombre: '', lat: 0, lon: 0 }], { ajustes: { 'w/9': { tipo: 'corralon', nombre: 'Materiales X' } } });
+ok('corralones: un confirmado toma el nombre real sin quedar a verificar', cn[0].nombre === 'Materiales X' && !cn[0].verificar);
 const D0 = datos.territorio;
-ok('corralones: los ajustes de datos.js tienen motivo', Object.values(D0.CORR_AJUSTES).every(a => a.motivo && (a.tipo === null || a.tipo === 'ferreteria')) && Object.values(D0.CORR_VERIFICAR).every(m => m.length > 10));
+ok('corralones: los ajustes de datos.js tienen motivo', Object.values(D0.CORR_AJUSTES).every(a => a.motivo && [null, 'ferreteria', 'corralon'].includes(a.tipo)) && Object.values(D0.CORR_VERIFICAR).every(m => m.length > 10));
 
 // Censo 2022: indicadores por radio y cruce con barrios (radios y barrios sintéticos)
 const CE = require('../tools/censo.js');

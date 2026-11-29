@@ -128,11 +128,12 @@ Zen.datos = {
       'node/8057486632': { nombre: 'Sanitario Rio Plomo', tipo: null, motivo: 'Venta de sanitarios, no de materiales de obra' },
       'node/2291158585': { nombre: 'Aserradero Vidal', tipo: null, motivo: 'Aserradero: vende madera, no materiales de obra' },
       'node/4857716076': { nombre: 'Pellizzoni Repuestos', tipo: null, motivo: 'Casa de repuestos' },
-      'node/2292525652': { nombre: 'Ferretería Megafer', tipo: 'ferreteria', motivo: 'Ferretería etiquetada como corralón en OSM' }
+      'node/2292525652': { nombre: 'Ferretería Megafer', tipo: 'ferreteria', motivo: 'Ferretería etiquetada como corralón en OSM' },
+      // Confirmados: tipo 'corralon' y el nombre real, que OSM no tiene
+      'way/316694593': { nombre: 'Materiales Lantero', tipo: 'corralon', motivo: 'Predio sin nombre en OSM (shop=trade, cargado en 2014). Coincide con Materiales Lantero, Av. Champagnat 2564, El Challao: el punto de un directorio comercial (-32.856218, -68.890880) cae dentro del polígono. Verificado en escritorio el 29 nov 2026, no en terreno' }
     },
     // A VERIFICAR: siguen contando, pero la ficha y el mapa avisan que hay que confirmarlos en terreno.
     CORR_VERIFICAR: {
-      'way/316694593': 'Predio sin nombre: es el corralón más cercano de 7 de los 20 primeros barrios',
       'node/1373782321': 'Punto sin nombre en San Rafael',
       'node/1374830293': 'FGH existe como empresa en San Rafael, pero no está confirmado que venda materiales',
       'way/388883259': 'El nombre dice corralón, pero parece un comercio de cereal y leña',

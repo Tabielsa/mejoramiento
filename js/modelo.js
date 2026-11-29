@@ -176,8 +176,8 @@ Zen.modelo = (() => {
   // ferreterías si se pide. Marca con `verificar` los que hay que confirmar en terreno.
   function corralonesUsables(puntos, { ajustes = {}, verificar = {}, ferre = false } = {}) {
     return (puntos || []).map(p => {
-      const a = ajustes[p.id], tipo = a ? a.tipo : p.tipo;
-      return tipo === p.tipo && !verificar[p.id] ? p : { ...p, tipo, verificar: verificar[p.id] || '' };
+      const a = ajustes[p.id], tipo = a ? a.tipo : p.tipo, nombre = (a && a.nombre) || p.nombre;
+      return tipo === p.tipo && nombre === p.nombre && !verificar[p.id] ? p : { ...p, tipo, nombre, verificar: verificar[p.id] || '' };
     }).filter(p => p.tipo === 'corralon' || (ferre && p.tipo === 'ferreteria'));
   }
 
