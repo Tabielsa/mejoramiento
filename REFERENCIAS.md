@@ -38,7 +38,11 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 - Registro Nacional de Barrios Populares: polígonos en CSV y GeoJSON en datos.gob.ar; barrios de al menos 8 familias donde más de la mitad no tiene título.
   - Dataset `registro-nacional-de-barrios-populares` (Subsecretaría de Integración Socio Urbana), corte del 5 dic 2023, ficha modificada en ago 2025. Archivos en `https://archivo.infraestructura.gob.ar/dataset/ssisu/`: `20231205_info_publica.geojson`, `20231205_info_publica_datos_barrios.csv`, `20231205_info_publica_referencias.csv` (diccionario de campos) y `.gpkg`.
   - **28 nov 2026: el servidor devolvía 502 para todos los archivos y datos.gob.ar no tiene copia propia (redirige al mismo servidor).** La vista no tiene barrios cargados; los nombres de campo de `tools/renabap.js` son candidatos sin confirmar.
-- Censo 2022 (INDEC): resultados difundidos hasta fracción y radio censal, con categorías de calidad constructiva de la vivienda. Todavía no se bajaron.
+- Censo 2022 (INDEC): resultados difundidos hasta fracción y radio censal. La variable del INDEC es la calidad de los materiales (INMAT, de Calidad I a IV según piso y techo).
+  - Indicadores por radio: De Grande y Salvia, "Indicadores del Censo Nacional de Población, Hogares y Viviendas, 2022", CONICET, 2025 (hdl.handle.net/11336/277944), CC BY. Archivo `Indicadores_de_hogares__2022.zip` (11,1 MB), CSV de 66.422 radios con conteos de hogares, procesados desde el REDATAM del INDEC (plataforma Poblaciones). No trae INMAT: trae por separado los hogares sin cubierta de techo tipo 1 (membrana, baldosa, losa o teja), sin piso tipo 1 y sin cielorraso.
+  - Radios: Rodríguez y De Grande, "Base cartográfica de radios del censo argentino 2022: primera versión revisada y corregida", CONICET (hdl.handle.net/11336/238198), CC BY-SA 2.5 AR. Archivo `RADIOS_2022_v1_0.rar` (54 MB), shapefile WGS84 con campo `LINK` de 9 dígitos que une con el código de radio del CSV. `datos/radios-50.json` es una obra derivada (radios de Mendoza simplificados a unos 5 m) y queda bajo la misma licencia CC BY-SA.
+  - Mendoza (29 nov 2026): 2.379 radios (2 sin indicadores), 652.184 hogares. Hogares sin techo tipo 1: 30,7%; sin piso tipo 1: 13,0%; sin cielorraso: 41,9%. Mediana por radio del indicador de calidad baja: 16,5%; los radios más altos son rurales (Lavalle, General Alvear, Malargüe).
+  - Criterio de Zenobia: calidad baja = promedio de las proporciones sin techo tipo 1 y sin piso tipo 1. La chapa cuenta como techo que no es tipo 1, lo que coincide con la mejora de techo del catálogo pero no necesariamente con una vivienda precaria.
 - Corralones: OpenStreetMap vía Overpass API, licencia ODbL (© OpenStreetMap contributors). Consulta en `tools/corralones.js` sobre el área ISO 3166-2 `AR-M`. La cobertura de OSM es despareja: un corralón sin mapear agranda la distancia del barrio. La distancia es en línea recta, no por calle.
   - Consulta del 29 nov 2026 (base de OSM 2026-11-29T16:05Z): 228 elementos en Mendoza, 21 clasificados como corralón y 207 como ferretería (`shop=hardware`). Hay corralones duplicados (mapeados como punto y como área) y comercios mal etiquetados en OSM (por ejemplo, un sanitario y una casa de repuestos con `shop=doityourself`). No se corrigen a mano: hay que corregirlos en OSM o validarlos en terreno. Con 21 corralones para toda la provincia, la distancia está sobreestimada en muchos barrios.
 - Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
@@ -58,7 +62,8 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 - Resultado del catálogo con la mezcla por defecto: ticket de unos $1,9 M (USD 1.245) por familia, 58% en materiales, 8 días de obra. Cantidades por partida y rendimientos: estimación de Zenobia, falta validarlos con presupuestos reales.
 
 ## Pendientes
-- Bajar el GeoJSON del RENABAP y los radios del Censo 2022, y completar las capas del índice de territorio.
+- Bajar el GeoJSON del RENABAP; el Censo 2022 y los corralones ya están y se cruzan al convertir los barrios.
+- Decidir si conviene la variable INMAT exacta del REDATAM del INDEC en lugar del criterio propio de calidad baja.
 - Completar y validar los corralones de OSM en los municipios del piloto (hoy 21 en toda la provincia).
 - Pedir la clave de CARTO y definir si el uso es comercial (cambia el tope gratuito).
 - Fijar en el contrato el orden de absorción, la prioridad de recupero y el costo de cada tramo.

@@ -1,10 +1,11 @@
 // Convierte el GeoJSON del RENABAP (datos.gob.ar) en js/territorio-datos.js para la vista territorio.
-// Uso: node tools/renabap.js <barrios.geojson> [--provincia Mendoza] [--salida js/territorio-datos.js]
+// Uso: node tools/renabap.js <barrios.geojson> [--provincia Mendoza] [--censo datos/radios-50.json] [--salida js/territorio-datos.js]
+// Con --censo (o si existe datos/radios-50.json para Mendoza) completa calidadBaja cruzando cada barrio con los radios del Censo 2022.
 //
 // Los nombres de los campos se buscan entre varios candidatos porque no están fijados en este repo:
 // el servidor del dataset estaba caído cuando se escribió (nov 2026). Si falta un campo obligatorio,
 // el script se detiene y lista las propiedades que trae el archivo, para agregar el nombre real abajo.
-const fs = require('fs'), path = require('path');
+const fs = require('fs'), path = require('path'), censo = require('./censo.js');
 
 const CAMPOS = {
   id: ['id_renabap', 'id_barrio', 'renabap_id', 'id'],
@@ -65,7 +66,8 @@ const redondear = (c, d = 5) => Array.isArray(c[0]) ? c.map(x => redondear(x, d)
 const num = v => { if (v == null || v === '') return null; const n = Number(String(v).replace(',', '.')); return Number.isFinite(n) ? n : null; };
 
 // Filtra una provincia y devuelve { barrios, geo, campos }. Función pura para poder testearla.
-function convertir(gj, { provincia = 'Mendoza' } = {}) {
+// radios: lista preparada con censo.preparar(); si viene, completa calidadBaja y el detalle del censo por barrio.
+function convertir(gj, { provincia = 'Mendoza', radios = null } = {}) {
   const feats = (gj && gj.features) || [];
   if (!feats.length) throw new Error('El GeoJSON no tiene features.');
   const c = detectar(feats[0].properties || {}), prov = norm(provincia);
@@ -82,6 +84,10 @@ function convertir(gj, { provincia = 'Mendoza' } = {}) {
       // Lugares para las capas que faltan. distCorralon lo completa la vista con js/corralones-datos.js.
       calidadBaja: null, cubiertaPrecaria: null, distCorralon: null
     });
+    if (radios) {
+      const x = censo.cruzar(f.geometry, radios), b = barrios[barrios.length - 1], r3 = v => Math.round(v * 1000) / 1000;
+      if (x) { b.calidadBaja = r3(x.calidadBaja); b.censo = { techo: r3(x.techo), piso: r3(x.piso), cielo: r3(x.cielo), radios: x.radios, cobertura: r3(x.cobertura) }; }
+    }
     features.push({ type: 'Feature', properties: { id }, geometry: f.geometry && { type: f.geometry.type, coordinates: redondear(f.geometry.coordinates) } });
   });
   if (!barrios.length) throw new Error(`No hay barrios de la provincia "${provincia}". Valores encontrados: ${[...new Set(feats.map(f => f.properties[c.provincia]))].join(', ')}`);
@@ -91,13 +97,17 @@ function convertir(gj, { provincia = 'Mendoza' } = {}) {
 function main() {
   const a = process.argv.slice(2), opt = k => { const i = a.indexOf(k); return i >= 0 ? a.splice(i, 2)[1] : null; };
   const provincia = opt('--provincia') || 'Mendoza', salida = opt('--salida') || path.join(__dirname, '..', 'js', 'territorio-datos.js');
+  const defCenso = path.join(__dirname, '..', 'datos', 'radios-50.json');
+  const censoPath = opt('--censo') || (/^mendoza$/i.test(provincia.trim()) && fs.existsSync(defCenso) ? defCenso : null);
+  const cdata = censoPath ? JSON.parse(fs.readFileSync(censoPath, 'utf8')) : null;
   if (!a[0]) { console.error('Uso: node tools/renabap.js <barrios.geojson> [--provincia Mendoza] [--salida js/territorio-datos.js]'); process.exit(1); }
-  const r = convertir(JSON.parse(fs.readFileSync(a[0], 'utf8')), { provincia });
-  const fuente = { nombre: 'Registro Nacional de Barrios Populares (RENABAP)', archivo: path.basename(a[0]), provincia, generado: new Date().toISOString().slice(0, 10), campos: r.campos };
+  const r = convertir(JSON.parse(fs.readFileSync(a[0], 'utf8')), { provincia, radios: cdata && censo.preparar(cdata) });
+  const fuente = { nombre: 'Registro Nacional de Barrios Populares (RENABAP)', archivo: path.basename(a[0]), provincia, generado: new Date().toISOString().slice(0, 10), campos: r.campos, censo: cdata ? { ...cdata.fuente, archivo: path.basename(censoPath) } : null };
   const js = `// Generado por tools/renabap.js. No editar a mano: volver a correr el script.\nwindow.Zen = window.Zen || {};\nZen.territorioDatos = ${JSON.stringify({ fuente, barrios: r.barrios, geo: r.geo })};\n`;
   fs.writeFileSync(salida, js);
   const fam = r.barrios.reduce((s, b) => s + b.familias, 0);
-  console.log(`${r.barrios.length} barrios de ${provincia}, ${fam} familias. Campos: ${JSON.stringify(r.campos)}. Escrito en ${salida} (${Math.round(js.length / 1024)} KB).`);
+  const conC = r.barrios.filter(b => b.calidadBaja != null).length;
+  console.log(`${r.barrios.length} barrios de ${provincia}, ${fam} familias, ${cdata ? conC + ' con dato del censo' : 'sin censo'}. Campos: ${JSON.stringify(r.campos)}. Escrito en ${salida} (${Math.round(js.length / 1024)} KB).`);
 }
 
 if (require.main === module) main();

@@ -124,7 +124,7 @@ Zen.datos = {
     cartoKey: '',
     // Capas pendientes: campo del barrio que completan y fuente prevista
     CAPAS: [
-      { id: 'calidadBaja', l: 'Calidad constructiva baja', d: 'Porcentaje de viviendas con calidad constructiva insuficiente en los radios del Censo 2022 que cruzan el barrio', f: 'INDEC, Censo 2022 por radio (REDATAM o portal geoestadístico)' },
+      { id: 'calidadBaja', l: 'Materiales de baja calidad', d: 'Hogares sin techo ni piso de calidad: promedio de los que no tienen cubierta tipo 1 (membrana, baldosa, losa o teja) y de los que no tienen piso tipo 1, en los radios del Censo 2022 que cruzan el barrio, ponderados por los hogares de la parte superpuesta', f: 'Censo 2022 por radio (indicadores de De Grande y Salvia y radios de Rodríguez y De Grande, CONICET, desde el REDATAM del INDEC), con tools/censo.js' },
       { id: 'cubiertaPrecaria', l: 'Cubiertas precarias', d: 'Porcentaje de parcelas con techo de chapa o materiales precarios', f: 'Relevamiento por parcela, a definir (imagen satelital o catastro)' },
       { id: 'distCorralon', l: 'Distancia al corralón', d: 'Metros en línea recta desde el centro del barrio al corralón más cercano', f: 'OpenStreetMap vía Overpass, con tools/corralones.js (shop=trade, doityourself o building_materials, o "corralón" en el nombre; shop=hardware cuenta como ferretería)' }
     ]

@@ -29,6 +29,7 @@ Zen.territorio = (() => {
       <div class="f"><label for="t-dist0">Distancia de referencia<small>metros al corralón en que la cercanía vale 0,5</small></label><input id="t-dist0" type="number" min="100" step="100" inputmode="decimal"></div>
       <div class="f"><label for="t-ferre">Contar ferreterías<small>además de los corralones de materiales</small></label><select id="t-ferre"><option value="no">No</option><option value="si">Sí</option></select></div></div>
       <div class="grp"><h3>Las fuentes</h3><p class="note" style="margin:0 0 8px">Barrios: ${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p>
+      <p class="note" style="margin:0 0 8px">Censo 2022: ${D && D.fuente.censo ? `radios de ${esc(D.fuente.censo.provincia === '50' ? 'Mendoza' : D.fuente.censo.provincia)} cruzados con los barrios el ${esc(D.fuente.generado)}. Indicadores de De Grande y Salvia y radios de Rodríguez y De Grande (CONICET), desde el REDATAM del INDEC.` : 'se cruza al convertir los barrios, con datos/radios-50.json.'}</p>
       <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(todos.filter(p => p.tipo === 'corralon').length)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}.` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
     $('t-depto').value = q.depto; $('t-minFam').value = q.minFam; $('t-top').value = String(q.top); $('t-dist0').value = q.dist0; $('t-ferre').value = q.ferre || 'no';
     $('tInputs').addEventListener('input', e => {
@@ -44,7 +45,7 @@ Zen.territorio = (() => {
 
   function capas() {
     const conCapa = T.CAPAS.filter(c => bs.some(b => b[c.id] != null));
-    $('tCapasTitle').textContent = conCapa.length === T.CAPAS.length ? 'El índice ya usa las tres capas' : conCapa.length ? `El índice ya usa ${conCapa.map(c => c.l.toLowerCase()).join(' y ')}; faltan ${T.CAPAS.length - conCapa.length} capas` : 'Qué falta para que el índice mida el déficit';
+    $('tCapasTitle').textContent = conCapa.length === T.CAPAS.length ? 'El índice ya usa las tres capas' : conCapa.length ? `El índice ya usa ${conCapa.map(c => c.l.toLowerCase()).join(' y ')}; ${T.CAPAS.length - conCapa.length === 1 ? "falta una capa" : `faltan ${T.CAPAS.length - conCapa.length} capas`}` : 'Qué falta para que el índice mida el déficit';
     $('tCapasSub').textContent = 'Mientras una capa no tenga datos vale 1 y no cambia el orden.' + (conCapa.length ? '' : ' Hoy el ranking ordena solo por familias.');
     $('tCapas').innerHTML = T.CAPAS.map(c => {
       const n = bs.filter(b => b[c.id] != null).length;
@@ -121,12 +122,14 @@ Zen.territorio = (() => {
     const b = q.sel && R.porId[q.sel], todo = q.sel && bs.find(x => x.id === q.sel);
     if (b) {
       $('tSelTitle').textContent = `${b.nombre}: ${nf.format(b.familias)} familias, puesto ${b.rank} de ${nf.format(R.filas.length)}`;
-      $('tSelSub').textContent = [b.depto, b.registro ? `en el RENABAP${b.alta ? ' desde ' + b.alta : ''}` : 'fuera del registro'].filter(Boolean).join(', ') + '.';
+      $('tSelSub').textContent = [b.depto, b.registro ? `en el RENABAP${b.alta ? ' desde ' + b.alta : ''}` : 'fuera del registro'].filter(Boolean).join(', ') + '.'
+        + (b.censo ? ` Censo 2022: ${b.censo.radios.length} ${b.censo.radios.length === 1 ? 'radio cruza' : 'radios cruzan'} el barrio${b.censo.cobertura < .9 ? `, con datos para el ${pct(b.censo.cobertura)} de su superficie` : ''}.` : '');
       const dato = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
       $('tFicha').innerHTML = dato(nf.format(b.familias), 'Familias')
         + dato(ha(b.sup), b.supCalc ? 'Superficie calculada del polígono' : 'Superficie')
         + dato(b.sup > 0 ? nf.format(b.familias / (b.sup / 10000)) : 'Sin dato', 'Familias por hectárea')
         + dato(b.calidadBaja == null ? 'Sin dato' : pct(b.calidadBaja), CAPA_L.calidadBaja)
+        + (b.censo ? dato(pct(b.censo.techo), 'Hogares sin techo de membrana, losa o teja (chapa y otros)') + dato(pct(b.censo.piso), 'Hogares sin piso de cerámica, baldosa o madera') + dato(pct(b.censo.cielo), 'Hogares sin cielorraso') : '')
         + dato(b.cubiertaPrecaria == null ? 'Sin dato' : pct(b.cubiertaPrecaria), CAPA_L.cubiertaPrecaria)
         + dato(b.distCorralon == null ? 'Sin dato' : (b.distCorralon >= 1000 ? nf1.format(b.distCorralon / 1000) + ' km' : nf.format(b.distCorralon) + ' m'), b.corralon ? `${CAPA_L.distCorralon}: ${esc(b.corralon)}` : CAPA_L.distCorralon);
       $('tToMotor').hidden = !(b.familias > 0);

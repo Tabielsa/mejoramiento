@@ -114,5 +114,29 @@ const osm = OC.convertir({ elements: [
 ok('corralones: clasifica corralón, ferretería y descarta otros rubros', osm.map(p => `${p.id}:${p.tipo}`).join() === 'node/1:corralon,node/3:ferreteria,way/2:corralon');
 ok('corralones: toma el centro de las áreas y no repite elementos', osm.find(p => p.id === 'way/2').lat === -32.8 && osm.length === 3);
 
+// Censo 2022: indicadores por radio y cruce con barrios (radios y barrios sintéticos)
+const CE = require('../tools/censo.js');
+const csv = '"Código de radio.","Total de hogares","Hogares sin cobertura de techo tipo 1 (Membrana)","Hogares sin cielorraso","Hogares sin piso tipo 1 (cerámica)","Superficie en km2"\n"500010101","200","100","50","20","1,5"\n"500010102","0","0","0","0","2"\n';
+const IND = CE.indicadores(CE.leerCsv(csv));
+ok('censo: lee el CSV con columnas buscadas por texto', IND['500010101'].techo === .5 && IND['500010101'].piso === .1 && IND['500010101'].cielo === .25 && IND['500010101'].sup === 1.5);
+ok('censo: un radio sin hogares no tiene proporción', IND['500010102'].techo === null);
+ok('censo: punto en polígono con hueco', CE.dentro([.5, .5], [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]]) && !CE.dentro([.5, .5], [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]], [[.4, .4], [.6, .4], [.6, .6], [.4, .6], [.4, .4]]]));
+// Dos radios lado a lado: el izquierdo con 4 veces la densidad de hogares
+const RAD = CE.preparar({ radios: [
+  { link: 'izq', hog: 400, sup: 1, techo: .6, piso: .2, cielo: .5, g: [[[0, 0], [1, 0], [1, 1], [0, 1], [0, 0]]] },
+  { link: 'der', hog: 100, sup: 1, techo: .1, piso: .1, cielo: .1, g: [[[1, 0], [2, 0], [2, 1], [1, 1], [1, 0]]] }] });
+const X = CE.cruzar({ type: 'Polygon', coordinates: [[[.5, 0], [1.5, 0], [1.5, 1], [.5, 1], [.5, 0]]] }, RAD, 2000);
+// Mitad de la superficie en cada radio, ponderada por densidad 4:1 → techo = 0,8 × 0,6 + 0,2 × 0,1 = 0,5
+near('censo: cruce ponderado por hogares, techo', X.techo, .5, .01);
+near('censo: calidad baja = promedio de techo y piso', X.calidadBaja, (X.techo + X.piso) / 2, 1e-12);
+ok('censo: lista los radios que cruzan y la cobertura', X.radios.join() === 'der,izq' && X.cobertura === 1);
+ok('censo: un barrio fuera de los radios no tiene dato', CE.cruzar({ type: 'Polygon', coordinates: [[[5, 5], [6, 5], [6, 6], [5, 6], [5, 5]]] }, RAD) === null);
+const zig = Array.from({ length: 50 }, (_, i) => [i / 49, (i % 2) * 1e-6]).concat([[1, 1], [0, 1], [0, 0]]);
+ok('censo: la simplificación saca vértices a menos de 5 m de la línea', CE.simplificar(zig).length < 10);
+const cvc = convertir({ type: 'FeatureCollection', features: [{ ...feat(1, 'Mendoza', 50), geometry: { type: 'Polygon', coordinates: [[[.5, 0], [1.5, 0], [1.5, 1], [.5, 1], [.5, 0]]] } }] }, { provincia: 'Mendoza', radios: RAD });
+ok('renabap: con radios completa calidadBaja y el detalle del censo', Math.abs(cvc.barrios[0].calidadBaja - .34) < .01 && cvc.barrios[0].censo.radios.length === 2);
+const pcen = modelo.prioridad([{ id: 'a', nombre: 'A', familias: 100, calidadBaja: .5 }, { id: 'b', nombre: 'B', familias: 300, calidadBaja: .1 }], {});
+ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[0].id === 'a' && Math.abs(pcen.filas[0].indice - 50) < 1e-9);
+
 console.log(fails ? `\n${fails} chequeo(s) fallaron` : '\nTodo en orden');
 process.exit(fails ? 1 : 0);
