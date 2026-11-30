@@ -8,9 +8,9 @@ Zen.territorio = (() => {
   // Corralones que cuentan para el índice: los de materiales y, si se elige, también las ferreterías.
   const ajustes = { ajustes: T.CORR_AJUSTES || {}, verificar: T.CORR_VERIFICAR || {} };
   const puntos = () => M.corralonesUsables(todos, { ...ajustes, ferre: q.ferre === 'si' });
-  const nCorr = M.corralonesUsables(todos, ajustes).length, nExcl = todos.filter(p => p.tipo === 'corralon' && T.CORR_AJUSTES && T.CORR_AJUSTES[p.id] && T.CORR_AJUSTES[p.id].tipo !== 'corralon').length;
+  const nCorr = M.corralonesUsables(todos.filter(p => !p.propio), ajustes).length, nExcl = todos.filter(p => p.tipo === 'corralon' && T.CORR_AJUSTES && T.CORR_AJUSTES[p.id] && T.CORR_AJUSTES[p.id].tipo !== 'corralon').length;
   const nConf = Object.entries(T.CORR_AJUSTES || {}).filter(([id, a]) => a.tipo === 'corralon' && !(T.CORR_VERIFICAR || {})[id]).length;
-  const nVerif = Object.keys(T.CORR_VERIFICAR || {}).filter(id => todos.some(p => p.id === id)).length;
+  const nVerif = Object.keys(T.CORR_VERIFICAR || {}).filter(id => todos.some(p => p.id === id && !p.propio)).length, nVerifProp = todos.filter(p => p.propio && p.verificar).length;
   const KEY = 'zen-territorio';
   let q = { ...T.P, sel: null }, last = null, map = null, capa = null, capaC = null, porId = {}, bs = barrios;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) q = { ...q, ...s }; } catch (e) {}
@@ -36,7 +36,7 @@ Zen.territorio = (() => {
       <div class="grp"><h3>Las fuentes</h3><p class="note" style="margin:0 0 8px">Barrios: ${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p>
       <p class="note" style="margin:0 0 8px">Censo 2022: ${D && D.fuente.censo ? `radios de ${esc(D.fuente.censo.provincia === '50' ? 'Mendoza' : D.fuente.censo.provincia)} cruzados con los barrios el ${esc(D.fuente.generado)}. Indicadores de De Grande y Salvia y radios de Rodríguez y De Grande (CONICET), desde el REDATAM del INDEC.` : 'se cruza al convertir los barrios, con datos/radios-50.json.'}</p>
       <p class="note" style="margin:0 0 8px">Lista propia de corralones que faltan en OSM: ${PROP.length ? `${nf.format(PROP.length)} cargados, ${nf.format(propUb)} con ubicación${PROP.length > propUb ? `. Los ${nf.format(PROP.length - propUb)} sin ubicar no cuentan en el índice hasta que se carguen sus coordenadas en datos.js${PROP.length - propUb <= 6 ? ` (${esc(PROP.filter(p => !Number.isFinite(p.lat)).map(p => p.nombre).join(', '))})` : ''}` : ''}.` : 'vacía.'}</p>
-      <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(nCorr)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}. Se sacaron ${nf.format(nExcl)} comercios que no son corralones, ${nf.format(nConf)} ${nConf === 1 ? 'se confirmó' : 'se confirmaron'} con su nombre real y ${nf.format(nVerif)} quedan a verificar (borde terracota en el mapa).` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
+      <p class="note" style="margin:0 0 8px">Corralones: ${C ? `${esc(C.fuente.nombre)}, ${esc(C.fuente.licencia)}. ${nf.format(nCorr)} corralones y ${nf.format(todos.filter(p => p.tipo === 'ferreteria').length)} ferreterías, datos de OSM al ${esc(String(C.fuente.datosOSM).slice(0, 10))}. Se sacaron ${nf.format(nExcl)} comercios que no son corralones, ${nf.format(nConf)} ${nConf === 1 ? 'se confirmó' : 'se confirmaron'} con su nombre real y ${nf.format(nVerif)} quedan a verificar${nVerifProp ? `, más ${nf.format(nVerifProp)} de la lista propia` : ''} (borde terracota en el mapa).` : 'sin datos. Generarlos con node tools/corralones.js.'}</p></div>`;
     $('t-depto').value = q.depto; $('t-minFam').value = q.minFam; $('t-top').value = String(q.top); $('t-dist0').value = q.dist0; $('t-ferre').value = q.ferre || 'no';
     $('tInputs').addEventListener('input', e => {
       const id = e.target.id.slice(2);

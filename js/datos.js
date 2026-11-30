@@ -137,9 +137,7 @@ Zen.datos = {
     // A VERIFICAR: siguen contando, pero la ficha y el mapa avisan que hay que confirmarlos en terreno.
     CORR_VERIFICAR: {
       'node/1373782321': 'Punto sin nombre en Av. Ingeniero Ballofet y Entre Ríos, San Rafael (OSM 2011). Sobre esa avenida hay comercios de materiales (Ladricas, Mar Mar, Instal Plac), pero no se pudo saber cuál es; pesa poco porque FGH queda a menos de 1 km',
-      'way/267027954': 'Katsuda: confirmar si vende materiales de obra o solo eléctricos',
-      'node/4852684549': 'Dice Uspallata, pero el punto está en el sur de la provincia, junto a El Indalo',
-      'node/10991149336': 'Dice Las Catitas, pero el punto está a unos 50 km del pueblo; hay otro punto con el mismo nombre en Las Catitas'
+      'way/267027954': 'Katsuda (Brasil 265, Godoy Cruz): en OSM solo tiene nombre y shop=trade, y no aparece en directorios; confirmar el rubro',
     },
     // Corralones que faltan en OSM, cargados a mano. Solo cuentan en el índice los que tienen lat y lon.
     // Para ubicarlos: buscar la dirección en Google Maps o confirmarla en terreno, copiar las coordenadas
