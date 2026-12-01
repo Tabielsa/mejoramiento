@@ -87,7 +87,7 @@ El detalle completo está en `REFERENCIAS.md`. Si cambiás un supuesto en `datos
 2. **Contrato de la estructura**: fijar juntos el orden de absorción y la prioridad de recupero (ver la tabla del motor) y el costo de cada tramo.
 3. **Validar el suelo** con un caso real: valor del suelo, honorarios judiciales y de mensura, y qué porcentaje aceptaría un propietario.
 4. **Scoring con datos alternativos** (lección de Quipu): pagos del lote, fotos del avance de obra y referencias del técnico, para reemplazar la elasticidad fija de la mora.
-5. **Datos del territorio** (la vista `#territorio` ya está armada, sin datos):
+5. **Datos del territorio** (la vista `#territorio` ya tiene barrios, censo y corralones; falta lo que sigue):
    - Barrios: cargados desde la capa del IGN (RENABAP 2023). Cuando vuelva el servidor de datos.gob.ar, comparar con `20231205_info_publica.geojson` (trae superficie, provincia y departamento oficiales).
    - Censo 2022: ya está (`datos/radios-50.json`). Se cruza solo al convertir los barrios. Si se quiere la variable INMAT exacta, bajarla del REDATAM del INDEC por radio y reemplazar el criterio.
    - Cubiertas por parcela: definir la fuente y completar `cubiertaPrecaria`.
