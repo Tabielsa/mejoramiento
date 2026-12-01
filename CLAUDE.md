@@ -29,6 +29,8 @@ tools/censo.js    lee radios (shapefile) e indicadores de hogares (CSV) del Cens
 datos/radios-50.json  radios de Mendoza con hogares y proporciones sin techo, piso y cielorraso de tipo 1 (2,6 MB, solo lo usa tools/renabap.js)
 tests/check.js    chequeos del modelo con valores de referencia
 REFERENCIAS.md    fuentes y valores detrás de cada supuesto, con fecha; qué es dato y qué es estimación
+entrega-expertos/ copia para la prueba con expertos (index.html, css/, js/, zip y LEEME.txt); no editar a mano: rearmarla desde la raíz cuando cambie la app
+.claude/launch.json  servidores de vista previa: estatico (puerto 8765, la app) y entrega (8766, la copia de entrega)
 ```
 
 Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para que funcionen abriendo `index.html` directo desde el disco y con drag and drop en Netlify. No agregar dependencias sin necesidad. La única externa es Leaflet 1.9.4, que se carga desde unpkg con SRI (como Montserrat, necesita internet); si no carga, el territorio muestra el ranking sin mapa.
