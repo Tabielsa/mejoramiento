@@ -2,7 +2,7 @@
 window.Zen = window.Zen || {};
 
 Zen.territorio = (() => {
-  const T = Zen.datos.territorio, M = Zen.modelo, D = Zen.territorioDatos || null, C = Zen.corralonesDatos || null;
+  const T = Zen.datos.territorio, M = Zen.modelo, D = Zen.territorioDatos || null, C = Zen.corralonesDatos || null, DW = Zen.territorioDinamica || null;
   const PROP = T.CORR_PROPIOS || [], propUb = PROP.filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lon)).length;
   const barrios = (D && D.barrios) || [], todos = M.sumarPropios((C && C.puntos) || [], PROP);
   // Corralones que cuentan para el índice: los de materiales y, si se elige, también las ferreterías.
@@ -49,6 +49,21 @@ Zen.territorio = (() => {
     $('tToMotor').addEventListener('click', () => { const b = last && last.filas.find(f => f.id === q.sel); if (b) Zen.app.territorio.set({ N: Math.round(b.familias), barrio: b.nombre, id: b.id, aplicar: true }); });
   }
 
+  // Dinámica del suelo con Dynamic World: describe el barrio, no entra en el índice.
+  // Umbrales de lectura (estimación de Zenobia): 10 puntos de construido nuevo dentro o en el anillo.
+  function dinamica(id) {
+    const d = DW && DW.porId[id]; if (!d || d.c1 == null || d.c2 == null) return '';
+    const pts = x => (x >= 0 ? '+' : '−') + Math.round(Math.abs(x) * 100) + ' pts', dc = d.c2 - d.c1, dr = d.rc2 != null && d.rc1 != null ? d.rc2 - d.rc1 : null;
+    const lect = dc >= .1 ? 'Se consolida: más superficie construida dentro del barrio, señal de autoconstrucción y de demanda de mejoras'
+      : dr != null && dr >= .1 ? 'Se expande hacia afuera: el crecimiento está en el borde, más cerca de una agenda de suelo que de mejoramiento'
+      : 'Estable entre los dos períodos';
+    const dato = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`;
+    return dato(`${pct(d.c1)} → ${pct(d.c2)}`, `Suelo construido dentro del barrio, ${esc(DW.fuente.p1)} a ${esc(DW.fuente.p2)} (${pts(dc)})`)
+      + (dr != null ? dato(`${pct(d.rc1)} → ${pct(d.rc2)}`, `Construido en un anillo de ${DW.fuente.anillo} m alrededor (${pts(dr)})`) : '')
+      + (d.a2 != null ? dato(pct(d.a2), `Superficie con árboles, ${esc(DW.fuente.p2)}`) : '')
+      + `<div style="grid-column:1/-1"><b style="font-size:15px">${lect}</b><span>Lectura satelital a 10 m de Dynamic World. No distingue casas ni techos: orienta la recorrida, no la reemplaza.</span></div>`;
+  }
+
   function capas() {
     const conCapa = T.CAPAS.filter(c => bs.some(b => b[c.id] != null));
     $('tCapasTitle').textContent = conCapa.length === T.CAPAS.length ? 'El índice ya usa las tres capas' : conCapa.length ? `El índice ya usa ${conCapa.map(c => c.l.toLowerCase()).join(' y ')}; ${T.CAPAS.length - conCapa.length === 1 ? "falta una capa" : `faltan ${T.CAPAS.length - conCapa.length} capas`}` : 'Qué falta para que el índice mida el déficit';
@@ -57,7 +72,8 @@ Zen.territorio = (() => {
       const n = bs.filter(b => b[c.id] != null).length;
       const extra = c.id === 'distCorralon' && todos.length ? `Hay ${nf.format(puntos().length)} puntos de OpenStreetMap cargados${barrios.length ? '' : '; la distancia se calcula cuando estén los barrios'}.` : '';
       return `<div class="capa"><b>${c.l}</b><span>${c.d}.</span><small>${n ? `Con dato en ${nf.format(n)} de ${nf.format(bs.length)} barrios.` : 'Sin datos en los barrios todavía.'} ${extra} Fuente: ${c.f}.</small></div>`;
-    }).join('');
+    }).join('')
+      + `<div class="capa"><b>Dinámica del suelo (no entra en el índice)</b><span>Cuánto suelo construido, desnudo y con árboles hay en el barrio y alrededor, en dos períodos, para ver si se consolida o se expande.</span><small>${DW ? `Con dato en ${nf.format(bs.filter(b => DW.porId[b.id]).length)} de ${nf.format(bs.length)} barrios, ${esc(DW.fuente.p1)} contra ${esc(DW.fuente.p2)}.` : 'Sin datos todavía: se genera con tools/dinamica_gee.py en Google Earth Engine.'} Fuente: Dynamic World V1, Google y World Resources Institute.</small></div>`;
   }
 
   function capaCorralones() {
@@ -139,6 +155,7 @@ Zen.territorio = (() => {
         + (b.censo ? dato(pct(b.censo.techo), 'Hogares sin techo de membrana, losa o teja (chapa y otros)') + dato(pct(b.censo.piso), 'Hogares sin piso de cerámica, baldosa o madera') + dato(pct(b.censo.cielo), 'Hogares sin cielorraso') : '')
         + dato(b.cubiertaPrecaria == null ? 'Sin dato' : pct(b.cubiertaPrecaria), CAPA_L.cubiertaPrecaria)
         + dato(b.distCorralon == null ? 'Sin dato' : (b.distCorralon >= 1000 ? nf1.format(b.distCorralon / 1000) + ' km' : nf.format(b.distCorralon) + ' m'), b.corralonId ? `${CAPA_L.distCorralon}: ${esc(b.corralon || 'sin nombre en OSM')}${b.corralonVerificar ? ' (a verificar)' : ''}` : CAPA_L.distCorralon);
+      $('tFicha').innerHTML += dinamica(b.id);
       $('tToMotor').hidden = !(b.familias > 0);
       $('tToMotor').textContent = `Llevar las ${nf.format(b.familias)} familias al motor`;
     } else {

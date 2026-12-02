@@ -185,5 +185,21 @@ ok('renabap IGN: sin provincia ni radios avisa', /provincia/.test(errP));
 const pcen = modelo.prioridad([{ id: 'a', nombre: 'A', familias: 100, calidadBaja: .5 }, { id: 'b', nombre: 'B', familias: 300, calidadBaja: .1 }], {});
 ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[0].id === 'a' && Math.abs(pcen.filas[0].indice - 50) < 1e-9);
 
+// Dinámica del suelo: tools/dinamica.js con un CSV de prueba en una carpeta temporal (no toca js/)
+{
+  const os = require('os'), cp = require('child_process');
+  const real = path.join(__dirname, '..', 'js', 'territorio-dinamica.js'), antes = fs.readFileSync(real, 'utf8');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zen-dw-')), csv = path.join(tmp, 'prueba.csv'), out = path.join(tmp, 'salida.js');
+  fs.writeFileSync(csv, 'id,c1,c2,s1,s2,a1,a2,obs1,obs2,rc1,rc2,rs1,rs2\r\n"3100",0.41234,0.55,0.2,0.1,0.05,0.04,30,28,0.1,0.12,0.5,0.45\r\n3102,,0.3,,,,,,,,,,\r\n');
+  cp.execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'dinamica.js'), csv, '--salida', out, '--p1', 'verano 2019', '--p2', 'verano 2025']);
+  const c2 = { console }; c2.window = c2; vm.createContext(c2); vm.runInContext(fs.readFileSync(out, 'utf8'), c2);
+  const dw = c2.Zen.territorioDinamica;
+  ok('dinámica: convierte el CSV por id, redondeado a milésimas', dw.porId['3100'].c1 === .412 && dw.porId['3100'].c2 === .55 && dw.porId['3100'].rc2 === .12);
+  ok('dinámica: un valor vacío queda como null, no como 0', dw.porId['3102'].c1 === null && dw.porId['3102'].c2 === .3);
+  ok('dinámica: guarda fuente, períodos y anillo', /Dynamic World/.test(dw.fuente.nombre) && dw.fuente.p1 === 'verano 2019' && dw.fuente.anillo === 250);
+  ok('dinámica: el archivo de la app no cambia', fs.readFileSync(real, 'utf8') === antes);
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
 console.log(fails ? `\n${fails} chequeo(s) fallaron` : '\nTodo en orden');
 process.exit(fails ? 1 : 0);
