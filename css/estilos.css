@@ -169,6 +169,46 @@ thead th{font-size:12px;color:var(--soft);font-weight:600}
 #v-familias .pgrid input{text-align:right;width:100%}
 #bar{display:none}
 
+/* ---------- Síntesis: acciones, pestañas, grupos plegables ---------- */
+.tool .acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.tool .acts .copy{background:var(--pzink);color:var(--pz);font-weight:700}
+.tool .acts span{font-size:13px;opacity:.85}
+.tool .vtabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.tool .vtabs button{background:var(--panel);color:var(--ink);text-align:left;padding:10px 14px;line-height:1.25;font-size:15px;font-weight:700}
+.tool .vtabs button small{display:block;font-weight:500;font-size:12px;color:var(--soft);margin-top:2px}
+.tool .vtabs button[aria-selected=true]{background:var(--pz);color:var(--pzink)}
+.tool .vtabs button[aria-selected=true] small{color:var(--pzink);opacity:.8}
+.tool .plg{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px}
+.tool .plg span{font-weight:700;font-size:14px;margin-inline-end:auto}
+.tool .plg button{min-height:36px;padding:0 10px;font-size:12px;background:var(--panel);color:var(--ink)}
+.tool .grp h3 button{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;width:100%;min-height:36px;font:700 14px Montserrat,sans-serif;color:var(--ink)}
+.tool .grp h3 button::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);margin:0 4px 4px}
+.tool .grp h3 button[aria-expanded=true]::after{transform:rotate(-135deg);margin-bottom:-4px}
+.tool .grp h3 button:focus-visible{outline:3px solid #c9a46a;outline-offset:2px}
+.tool .grp .res{margin:0 0 8px;font-size:12px;color:var(--soft);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tool .grp.puentes{background:var(--card);padding-bottom:8px}.tool .grp.puentes .tk{background:var(--panel);margin:0 0 6px}
+.tool .grp.puentes .tk:has(>a:only-child){padding:0;background:none;margin:0 0 2px}.tool .grp.puentes .tk>a:only-child{display:flex;align-items:center;min-height:36px;padding:0 12px;background:var(--panel);text-decoration:none}
+.tool .grp.puentes .tk>a:only-child::after{content:"";width:7px;height:7px;border:solid currentColor;border-width:2px 2px 0 0;transform:rotate(45deg);margin-inline-start:auto}
+.tool details.more{background:var(--card);margin-top:10px;padding:0 18px}
+.tool details.more summary,#v-familias .cond summary{cursor:pointer;font-weight:700;min-height:52px;display:flex;align-items:center;font-size:17px}
+.tool details.more[open]{padding-bottom:18px}.tool details.more .cols{margin-top:0}.tool details.more .cols div{background:var(--panel)}
+#v-familias .cond details{padding:0 16px}#v-familias .cond summary{font-size:16px;min-height:48px}#v-familias .cond p{margin:0 0 14px}
+@media(min-width:901px){
+  .tool .inputs{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;overscroll-behavior:contain}
+  #v-familias .item>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);column-gap:18px}
+  #v-familias .item>div>h3,#v-familias .item>div>p{grid-column:1}
+  #v-familias .item>div>.meta{grid-column:2;grid-row:1/3;align-self:center;justify-content:flex-end}
+  #v-familias .item p{margin-bottom:0}
+}
+@media(max-width:900px){.tool .vtabs{grid-template-columns:repeat(2,minmax(0,1fr))}.tool .vtabs{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 0}}
+
+@media(max-width:600px){
+  .tool .presets{flex-wrap:nowrap;overflow-x:auto;margin-inline:calc(-1*max(5vw,16px));padding-inline:max(5vw,16px);scrollbar-width:none}
+  .tool .presets button{white-space:nowrap;flex:none}
+  .tool .grp{padding:10px 12px 4px}.tool .grp .res{-webkit-line-clamp:1}
+  .tool .vtabs button{padding:8px 10px;font-size:14px}.tool .vtabs button small{display:none}
+}
+
 /* ---------- Pie ---------- */
 .pie{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:28px max(5vw,16px);font-size:13px;color:var(--soft)}
 .pie img{display:block;height:auto}

@@ -20,8 +20,8 @@ Zen.motor = (() => {
     $('presets').innerHTML = Object.keys(PRE).map(k => `<button type="button" data-p="${k}">${k}</button>`).join('');
     $('presets').addEventListener('click', e => { const k = e.target.dataset.p; if (!k) return; p = { ...DEF, cur: p.cur, tc: p.tc, ...PRE[k] }; fill(); render(); });
     const sel = (id, label, sub, opts) => `<div class="f"><label for="i-${id}">${label}<small>${sub}</small></label><select id="i-${id}">${Object.entries(opts).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select></div>`;
-    $('inputs').innerHTML = `<div class="grp"><h3>La moneda</h3>${sel('cur', 'Mostrar en', 'los montos se convierten solos', { ARS: 'Pesos', USD: 'Dólares' })}<div class="f"><label for="i-tc">Tipo de cambio<small>pesos por dólar</small></label><input id="i-tc" type="number" step="10" min="1" inputmode="decimal"></div></div>`
-      + Object.keys(G).map(g => `<div class="grp"><h3>${G[g]}</h3>${g === 'obra' ? '<div class="tk" id="tk"></div>' : ''}${g === 'ctx' ? '<div class="tk" id="sueloBox"></div>' : ''}${g === 'ope' ? '<div class="tk" id="terrBox"></div>' : ''}`
+    $('inputs').innerHTML = `<div class="grp puentes" data-fijo><h3>Datos de las otras vistas</h3><div class="tk" id="tk"></div><div class="tk" id="terrBox"></div><div class="tk" id="sueloBox"></div></div><div class="grp" data-g="cur"><h3>La moneda</h3>${sel('cur', 'Mostrar en', 'los montos se convierten solos', { ARS: 'Pesos', USD: 'Dólares' })}<div class="f"><label for="i-tc">Tipo de cambio<small>pesos por dólar</small></label><input id="i-tc" type="number" step="10" min="1" inputmode="decimal"></div></div>`
+      + Object.keys(G).map(g => `<div class="grp" data-g="${g}"><h3>${G[g]}</h3>`
         + F.filter(f => f.g === g).map(f => `<div class="f"><label for="i-${f.id}">${f.l}<small>${f.m ? '<span class="cu"></span> ' : ''}${f.u}</small></label><input id="i-${f.id}" type="number" min="0" inputmode="decimal"></div>`).join('')
         + (g === 'cobr' ? sel('op', 'Quién cobra', 'la línea o un operador especializado', { int: 'La línea', ext: 'Operador' }) + sel('seg', 'Seguro de saldo deudor', 'vida y desempleo, lo paga la familia', { no: 'No', si: 'Sí' }) : '')
         + (g === 'cred' ? sel('idx', 'Ajuste de la cuota', 'cómo sigue a la inflación', IDX) : '')
@@ -40,6 +40,20 @@ Zen.motor = (() => {
     });
     $('refs').addEventListener('click', e => { const v = e.target.dataset.pd; if (!v) return; p.pd = +v; fill(); render(); });
     $('copy').addEventListener('click', copy);
+    // Resultados en cuatro pestañas: la información queda toda, se ve de a una pregunta por vez.
+    const TK = 'zen-motor-tab', tabs = [...document.querySelectorAll('#v-instituto .vtabs [role=tab]')];
+    const pick = t => {
+      if (!tabs.some(b => b.dataset.t === t)) t = 'linea';
+      tabs.forEach(b => { const on = b.dataset.t === t; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1; });
+      document.querySelectorAll('#v-instituto [data-panel]').forEach(c => c.hidden = c.dataset.panel !== t);
+      try { localStorage.setItem(TK, t); } catch (e) {}
+    };
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => pick(b.dataset.t));
+      b.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!d) return; const n = tabs[(i + d + tabs.length) % tabs.length]; pick(n.dataset.t); n.focus(); });
+    });
+    let t0 = 'linea'; try { t0 = localStorage.getItem(TK) || t0; } catch (e) {}
+    pick(t0);
     fill();
   }
 
@@ -57,7 +71,7 @@ Zen.motor = (() => {
         ? `<span>La obra usa el ticket del catálogo: ${mon(t.matUSD)} de materiales y ${mon(t.moUSD)} de mano de obra.</span><a href="#familias">Cambiar la mezcla en el catálogo</a>`
         : `<span>El catálogo armó un ticket de ${mon(t.matUSD + t.moUSD)} de obra (${mon(t.matUSD)} de materiales y ${mon(t.moUSD)} de mano de obra), con honorarios del ${t.hon}%.</span><button type="button" id="useTk">Usar el ticket del catálogo</button><a href="#familias">Ver o cambiar la mezcla</a>`;
       const b = $('useTk'); if (b) b.onclick = () => { p.mat = t.matUSD; p.mo = t.moUSD; p.hon = t.hon; fill(); render(); };
-    } else el.innerHTML = '<span>¿No sabés cuánto cuesta la obra? Armá el ticket con el catálogo de mejoras y precios de obra.</span><a href="#familias">Abrir el catálogo</a>';
+    } else el.innerHTML = '<a href="#familias" title="Catálogo de mejoras y precios de obra">Costo de obra desde el catálogo</a>';
   }
 
   function sueloBox() {
@@ -67,7 +81,7 @@ Zen.motor = (() => {
       el.innerHTML = used ? `<span>La cartera y la mora base vienen del módulo Suelo: ${nf.format(s.N)} familias con el lote al día y ${s.pd}% de mora en el pago del lote.</span><a href="#suelo">Volver al suelo</a>`
         : `<span>El módulo Suelo proyecta ${nf.format(s.N)} familias con 24 cuotas del lote y ${s.pd}% de mora en ese pago.</span><button type="button" id="useSuelo">Usar como cartera y mora base</button><a href="#suelo">Ver el suelo</a>`;
       const b = $('useSuelo'); if (b) b.onclick = () => { p.N = s.N; p.pd = s.pd; fill(); render(); };
-    } else el.innerHTML = '<span>Si el barrio está en suelo privado, el pago del lote da un historial de mora propio.</span><a href="#suelo">Simular la regularización del suelo</a>';
+    } else el.innerHTML = '<a href="#suelo" title="Si el barrio está en suelo privado, el pago del lote da un historial de mora propio">Mora base desde el suelo</a>';
   }
 
   function terrBox() {
@@ -76,12 +90,12 @@ Zen.motor = (() => {
       el.innerHTML = p.N === t.N ? `<span>La cartera viene del territorio: las ${nf.format(t.N)} familias de ${esc(t.barrio)}.</span><a href="#territorio">Volver al territorio</a>`
         : `<span>En el territorio elegiste ${esc(t.barrio)}, con ${nf.format(t.N)} familias.</span><button type="button" id="useTerr">Usar como cartera</button><a href="#territorio">Ver el ranking</a>`;
       const b = $('useTerr'); if (b) b.onclick = () => { p.N = t.N; fill(); render(); };
-    } else el.innerHTML = '<span>¿En qué barrio arrancar? El ranking del territorio ordena los barrios populares por familias y déficit.</span><a href="#territorio">Ver el territorio</a>';
+    } else el.innerHTML = '<a href="#territorio" title="El ranking ordena los barrios populares por familias y déficit">Cartera desde un barrio del territorio</a>';
   }
 
   function render() {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
-    tkBox(); sueloBox(); terrBox();
+    tkBox(); sueloBox(); terrBox(); if (Zen.app.resumir) Zen.app.resumir('inputs');
     const R = port(p), ok = R.res >= 0; last = R;
     $('headline').textContent = `Con ${nf.format(R.N)} familias por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;

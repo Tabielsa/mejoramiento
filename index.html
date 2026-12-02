@@ -23,7 +23,8 @@
     <div>
       <h1 id="headline">Motor de mejoramiento habitacional</h1>
       <p class="lede">Para institutos provinciales de vivienda que quieren una línea de microcrédito para refacciones que se recupere: cuánto puede pagar cada familia, cuánta mora e inflación resiste, cuánto vuelve al fondo y a cuántas familias más llega. Apunta al déficit cualitativo, el que se resuelve mejorando la vivienda que ya existe.</p>
-      <div class="presets" id="presets"></div>
+      <div class="presets" id="presets" aria-label="Escenarios de partida"></div>
+      <div class="acts"><button class="copy" id="copy" type="button">Copiar escenario para una propuesta</button><span id="copyMsg" role="status"></span></div>
     </div>
     <div class="kpis" id="kpis"></div>
   </div>
@@ -32,18 +33,24 @@
 <main class="band"><div class="wrap">
   <section class="inputs" id="inputs" aria-label="Supuestos"></section>
   <section class="out">
-    <div class="card">
+    <div class="vtabs" role="tablist" aria-label="Resultados del motor">
+      <button type="button" role="tab" data-t="linea">Cada crédito<small>qué deja y dónde cae la mora</small></button>
+      <button type="button" role="tab" data-t="estres">Mora e inflación<small>qué aguanta la línea</small></button>
+      <button type="button" role="tab" data-t="capital">Quién pierde<small>tramos y orden de absorción</small></button>
+      <button type="button" role="tab" data-t="opera">Cómo se opera<small>cobranza y tablero</small></button>
+    </div>
+    <div class="card" data-panel="linea">
       <h2 id="wfTitle">Qué pasa con cada crédito</h2>
       <p class="sub">Por familia, en moneda de hoy, desde lo que paga hasta lo que le queda al programa.</p>
       <div class="wf" id="wf"></div>
     </div>
-    <div class="card">
+    <div class="card" data-panel="linea">
       <h2 id="moraTitle">¿Dónde cae la mora de esta línea?</h2>
       <p class="sub">Mora efectiva del escenario contra carteras argentinas comparables. Incobrabilidad, PAR90 y morosidad de stock miden cosas distintas, así que sirven como bandas y no como un número exacto.</p>
       <div class="thermo" id="thermo"></div>
       <div class="refs" id="refs"></div>
     </div>
-    <div class="card">
+    <div class="card" data-panel="opera">
       <h2 id="opTitle">Un operador de cobranza</h2>
       <p class="sub">La misma línea cobrando por su cuenta o con un operador especializado que cobra comisión sobre lo que entra. Lo que el operador evita y recupera son supuestos a validar con su cartera.</p>
       <div class="scroll"><table class="cmp"><thead><tr><th>Quién cobra</th><th>Mora</th><th>Recupero</th><th>Costo de cobranza</th><th>Por crédito</th></tr></thead><tbody id="opT"></tbody></table></div>
@@ -53,7 +60,7 @@
       </div>
       <p class="note">Diseño: la evidencia experimental con microcréditos muestra que los recordatorios genéricos no mejoran el pago y que sí funcionan cuando llevan el nombre de una persona conocida. Por eso el operador automatiza, pero los mensajes salen firmados por el técnico que hizo la obra.</p>
     </div>
-    <div class="card">
+    <div class="card" data-panel="capital">
       <h2 id="capTitle">Estructura de capital</h2>
       <p class="sub" id="capSub"></p>
       <div class="stack" id="stack" aria-hidden="true"></div>
@@ -64,50 +71,46 @@
       <div class="scroll"><table class="cmp ord"><thead><tr><th>Absorción</th><th>Recupero</th><th>Filantrópico</th><th>Público</th><th>Senior</th></tr></thead><tbody id="ordT"></tbody></table></div>
       <p class="note" id="capNote"></p>
     </div>
-    <div class="card">
+    <div class="card" data-panel="opera">
       <h2 id="opsTitle">Cómo opera la compañía y qué controla</h2>
       <p class="sub">Cada obra sigue el mismo circuito. Los umbrales del tablero salen del escenario de esta página y se recalculan solos.</p>
       <div class="flow" id="flow"></div>
       <div class="scroll" style="margin-top:14px"><table class="cmp stack2"><thead><tr><th>Indicador y qué hacer</th><th>Bien</th><th>Alerta</th><th>Crítico</th></tr></thead><tbody id="ctrlT"></tbody></table></div>
       <p class="note" id="opsNote"></p>
     </div>
-    <div class="card">
+    <div class="card" data-panel="linea">
       <h2 id="recTitle">Recupero y fondo revolvente</h2>
       <p class="sub" id="recSub"></p>
       <div class="meter" aria-hidden="true"><i id="recBar"></i></div>
       <p class="note" id="recNote"></p>
     </div>
-    <div class="card">
-      <h2>¿Cómo conviene ajustar la cuota?</h2>
-      <p class="sub">El mismo escenario con las tres formas de indexar. Los institutos suelen usar el coeficiente de variación salarial.</p>
-      <div class="scroll"><table class="cmp"><thead><tr><th>Ajuste</th><th>Cuota / ingreso</th><th>Mora</th><th>Recupero</th><th>Por crédito</th></tr></thead><tbody id="cmp"></tbody></table></div>
-    </div>
-    <div class="card">
+    <div class="card" data-panel="estres">
       <h2>¿Qué mora e inflación aguanta?</h2>
       <p class="sub" id="gridSub"></p>
       <div class="scroll"><table class="grid"><thead id="gh"></thead><tbody id="gb"></tbody></table></div>
       <p class="note" id="gridNote"></p>
     </div>
-    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
-      <button class="copy" id="copy">Copiar escenario para una propuesta</button>
-      <span class="note" id="copyMsg" style="margin:0"></span>
+    <div class="card" data-panel="estres">
+      <h2>¿Cómo conviene ajustar la cuota?</h2>
+      <p class="sub">El mismo escenario con las tres formas de indexar. Los institutos suelen usar el coeficiente de variación salarial.</p>
+      <div class="scroll"><table class="cmp"><thead><tr><th>Ajuste</th><th>Cuota / ingreso</th><th>Mora</th><th>Recupero</th><th>Por crédito</th></tr></thead><tbody id="cmp"></tbody></table></div>
     </div>
   </section>
 </div></main>
 
 <footer class="band"><div class="wrap">
-  <h2 style="margin:0;font-size:22px">Cómo se calibra la mora</h2>
+  <details class="more"><summary>Cómo se calibra la mora</summary>
   <div class="cols">
     <div><h3>Antes del piloto</h3><p>Se parte de la banda de carteras comparables y del diseño: la mora sube cuando la cuota pasa el tope de afectación del ingreso. En Mendoza, la línea con cuota del 15% del ingreso y la de cuota más alta difieren mucho en mora, aunque también difieren en población y antigüedad.</p></div>
     <div><h3>Con el contexto</h3><p>La inflación pega por el rezago de los ingresos informales frente a la cuota indexada. El índice de salarios no registrados del INDEC sale con cinco meses de rezago, así que conviene seguir también la Encuesta Permanente de Hogares de la provincia.</p></div>
     <div><h3>Durante el piloto</h3><p>Se reemplazan los supuestos por cosechas: cuántos créditos de cada mes caen en mora a 30, 60 y 90 días, y qué parte pasa de un tramo al siguiente. Con seis a nueve meses de cartera, la mora base deja de ser una referencia y pasa a ser propia.</p></div>
-  </div>
-  <h2 style="margin:28px 0 0;font-size:22px">Qué ofrece Zenobia con este motor</h2>
+  </div></details>
+  <details class="more"><summary>Qué ofrece Zenobia con este motor</summary>
   <div class="cols">
     <div><h3>Diagnóstico territorial</h3><p>Dónde hay déficit cualitativo, qué ingreso tienen los hogares y qué obras hacen falta, barrio por barrio.</p></div>
     <div><h3>Diseño de la línea</h3><p>Ticket, plazo, indexación, tope de afectación y estructura de fondeo con primera pérdida, listos para el directorio del instituto o un organismo multilateral.</p></div>
     <div><h3>Piloto y seguimiento</h3><p>Calibrar con las cosechas reales y seguir la cartera contra el escenario de estrés, con alertas cuando la mora sale de la banda.</p></div>
-  </div>
+  </div></details>
   <p class="note">Valores iniciales ilustrativos, no calibrados con una cartera real. Inflación de referencia: REM del BCRA de octubre de 2026, que espera 21,9% para 2027. Fuentes de las referencias de mora: Gobierno de Mendoza (enero de 2025), El Cronista sobre Fundación Vivienda Digna (2023), ficha BID BR-G1012 sobre Vivenda, Universidad Austral y EcoGo (junio de 2026), Cámara Argentina Fintech e ITBA (2026).</p>
 </div></footer>
 </div>
@@ -136,10 +139,10 @@
     <div><b>4</b><h3>Pagás por mes</h3><p>Con billetera virtual, en un local de cobro o en efectivo. Si un mes se complica, avisás y se reprograma.</p></div>
   </div>
   <div class="cond">
-    <div><h3>Qué necesitás</h3>DNI, el Certificado de Vivienda Familiar o algo que muestre que vivís ahí, y contar cuánto entra por mes en tu casa. No hace falta recibo de sueldo ni escritura.</div>
-    <div><h3>Cómo se ajusta la cuota</h3>La cuota se actualiza con la inflación, como un crédito UVA, pero con un tope: nunca pasa la parte de tu ingreso que acordamos. Si se acerca al tope, se alarga el plazo.</div>
-    <div><h3>Qué incluye el precio</h3>Materiales, mano de obra, el técnico que diseña y supervisa, y un margen para imprevistos, porque al abrir una pared a veces aparecen caños o humedad.</div>
-    <div><h3>Si pasa algo</h3>Un seguro cubre la deuda si quien firma fallece o pierde el trabajo. Y si te atrasás, primero te llama tu técnico para buscar una solución.</div>
+    <details><summary>Qué necesitás</summary><p>DNI, el Certificado de Vivienda Familiar o algo que muestre que vivís ahí, y contar cuánto entra por mes en tu casa. No hace falta recibo de sueldo ni escritura.</p></details>
+    <details><summary>Cómo se ajusta la cuota</summary><p>La cuota se actualiza con la inflación, como un crédito UVA, pero con un tope: nunca pasa la parte de tu ingreso que acordamos. Si se acerca al tope, se alarga el plazo.</p></details>
+    <details><summary>Qué incluye el precio</summary><p>Materiales, mano de obra, el técnico que diseña y supervisa, y un margen para imprevistos, porque al abrir una pared a veces aparecen caños o humedad.</p></details>
+    <details><summary>Si pasa algo</summary><p>Un seguro cubre la deuda si quien firma fallece o pierde el trabajo. Y si te atrasás, primero te llama tu técnico para buscar una solución.</p></details>
   </div>
 </div></section>
 

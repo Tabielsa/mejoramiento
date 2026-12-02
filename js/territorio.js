@@ -26,11 +26,11 @@ Zen.territorio = (() => {
   function init() {
     const deptos = [...new Set(barrios.map(b => b.depto).filter(Boolean))].sort((a, b) => a.localeCompare(b));
     if (q.depto && !deptos.includes(q.depto)) q.depto = '';
-    $('tInputs').innerHTML = `<div class="grp"><h3>Qué barrios mirar</h3>
+    $('tInputs').innerHTML = `<div class="grp" data-g="ver"><h3>Qué barrios mirar</h3>
       <div class="f"><label for="t-depto">Departamento<small>${deptos.length ? 'del registro' : 'sin datos cargados'}</small></label><select id="t-depto"><option value="">Todos</option>${deptos.map(d => `<option value="${esc(d)}">${esc(d)}</option>`).join('')}</select></div>
       <div class="f"><label for="t-minFam">Familias mínimas<small>por barrio</small></label><input id="t-minFam" type="number" min="0" step="10" inputmode="decimal"></div>
       <div class="f"><label for="t-top">Barrios en el ranking<small>los primeros</small></label><select id="t-top"><option>10</option><option>20</option><option>50</option><option>100</option></select></div></div>
-      <div class="grp"><h3>El índice</h3>
+      <div class="grp" data-g="indice"><h3>El índice</h3>
       <div class="f"><label for="t-dist0">Distancia de referencia<small>metros al corralón en que la cercanía vale 0,5</small></label><input id="t-dist0" type="number" min="100" step="100" inputmode="decimal"></div>
       <div class="f"><label for="t-ferre">Contar ferreterías<small>además de los corralones de materiales</small></label><select id="t-ferre"><option value="no">No</option><option value="si">Sí</option></select></div></div>
       <div class="grp"><h3>Las fuentes</h3><p class="note" style="margin:0 0 8px">Barrios: ${D ? `${esc(D.fuente.nombre)}, ${esc(D.fuente.provincia)}. Archivo ${esc(D.fuente.archivo)}, convertido el ${esc(D.fuente.generado)}.` : 'sin datos cargados. Ver cómo generarlos en el panel de la derecha.'}</p>
