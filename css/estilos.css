@@ -35,7 +35,9 @@ thead th{font-size:12px;color:var(--soft);font-weight:600}
 
 /* ---------- Navegación ---------- */
 .tabs{background:var(--pzd);color:var(--pzink);display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:8px max(5vw,16px)}
-.brand{display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;opacity:.9;margin-inline-end:auto}
+.brand{display:flex;align-items:center;gap:10px;font-size:15px;margin-inline-end:auto;color:var(--pzink);text-decoration:none}
+.brand img{display:block;width:30px;height:30px}
+.brand b{font-weight:800;letter-spacing:-.01em}.brand span{font-weight:500}
 .tabs nav{display:flex;flex-wrap:wrap;gap:6px}
 .tabs nav a{color:var(--pzink);text-decoration:none;font-weight:600;font-size:14px;min-height:44px;display:inline-flex;align-items:center;padding:0 14px;border-radius:3px;background:rgba(237,232,223,.08)}
 .tabs nav a[aria-current=page]{background:var(--pzink);color:var(--pz)}
@@ -166,6 +168,11 @@ thead th{font-size:12px;color:var(--soft);font-weight:600}
 #v-familias .pgrid label{font-size:13px;display:grid;gap:4px}#v-familias .pgrid label small{color:var(--soft)}
 #v-familias .pgrid input{text-align:right;width:100%}
 #bar{display:none}
+
+/* ---------- Pie ---------- */
+.pie{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:28px max(5vw,16px);font-size:13px;color:var(--soft)}
+.pie img{display:block;height:auto}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .pie img{filter:brightness(0) invert(.9)}}
 
 /* ---------- Responsive ---------- */
 @media(min-width:901px){#v-familias .sum{position:sticky;top:16px}}
