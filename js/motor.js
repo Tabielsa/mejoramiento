@@ -63,8 +63,11 @@ Zen.motor = (() => {
     document.querySelectorAll('#v-instituto .cu').forEach(s => s.textContent = p.cur === 'ARS' ? 'Pesos' : 'USD');
   }
 
+  // Un puente pedido desde otra vista ("Llevar al motor") se aplica una sola vez al llegar; después queda como sugerencia.
+  const llegar = (api, aplicar) => { const t = api.get(); if (t && t.aplicar) { aplicar(t); const { aplicar: _, ...resto } = t; api.set(resto); fill(); } return t; };
+
   function tkBox() {
-    const t = Zen.app.ticket.get(), el = $('tk');
+    const t = llegar(Zen.app.ticket, t => { if (t.matUSD > 0) { p.mat = t.matUSD; p.mo = t.moUSD; p.hon = t.hon; } }), el = $('tk');
     if (t && t.matUSD > 0) {
       const used = Math.abs(p.mat - t.matUSD) < .5 && Math.abs(p.mo - t.moUSD) < .5;
       el.innerHTML = used
@@ -75,7 +78,7 @@ Zen.motor = (() => {
   }
 
   function sueloBox() {
-    const s = Zen.app.suelo.get(), el = $('sueloBox');
+    const s = llegar(Zen.app.suelo, s => { if (s.N > 0) { p.N = s.N; p.pd = s.pd; } }), el = $('sueloBox');
     if (s && s.N > 0) {
       const used = p.N === s.N && p.pd === s.pd;
       el.innerHTML = used ? `<span>La cartera y la mora base vienen del módulo Suelo: ${nf.format(s.N)} familias con el lote al día y ${s.pd}% de mora en el pago del lote.</span><a href="#suelo">Volver al suelo</a>`
@@ -85,7 +88,7 @@ Zen.motor = (() => {
   }
 
   function terrBox() {
-    const t = Zen.app.territorio.get(), el = $('terrBox');
+    const t = llegar(Zen.app.territorio, t => { if (t.N > 0) p.N = t.N; }), el = $('terrBox');
     if (t && t.N > 0) {
       el.innerHTML = p.N === t.N ? `<span>La cartera viene del territorio: las ${nf.format(t.N)} familias de ${esc(t.barrio)}.</span><a href="#territorio">Volver al territorio</a>`
         : `<span>En el territorio elegiste ${esc(t.barrio)}, con ${nf.format(t.N)} familias.</span><button type="button" id="useTerr">Usar como cartera</button><a href="#territorio">Ver el ranking</a>`;
@@ -186,6 +189,12 @@ Zen.motor = (() => {
     $('gb').innerHTML = vals.map((r, a) => `<tr><th scope="row">${pds[a]}%</th>${r.map((v, b) => { const s = Math.round(15 + 60 * Math.min(1, Math.abs(v) / mx)); return `<td class="${a === cr && b === ci ? 'cur' : ''}" style="background:color-mix(in srgb,${v >= 0 ? 'var(--ol)' : 'var(--te)'} ${s}%,transparent)">${nf.format(Math.round(v * K() / dv))}</td>`; }).join('')}</tr>`).join('');
     const spread = Math.max(...vals.map(r => Math.max(...r) - Math.min(...r)));
     if (spread < .02 * mx) $('gridNote').textContent += ' Con este ajuste y la cuota bajo el tope, la inflación casi no mueve el resultado: el riesgo está en la mora. Probá con pesos fijos o con un rezago de ingresos mayor.';
+    // Título con la respuesta: desde qué mora base la línea pierde, hoy y con el doble de inflación.
+    const corte = infl => M.umbral({ ...p, infl }, q => port(q).perLoan < 0), fm = u => u == null ? 'más del 95%' : u === 0 ? 'cualquier mora' : pct(u / 100);
+    const u1 = corte(p.infl), u2 = corte(p.infl * 2), plano = u1 != null && u2 != null ? Math.abs(u1 - u2) < .5 : u1 === u2;
+    $('gridTitle').textContent = u1 === 0 ? `Con estos supuestos cada crédito pierde aun sin mora`
+      : plano ? `La inflación casi no cambia el resultado: cada crédito pierde desde ${fm(u1)} de mora base, con ${p.infl}% o con ${p.infl * 2}% de inflación`
+      : `Cada crédito pierde desde ${fm(u1)} de mora base; si la inflación se duplica (${p.infl * 2}%), ${u2 === 0 ? 'pierde aun sin mora' : `desde ${fm(u2)}`}`;
   }
 
   async function copy() {

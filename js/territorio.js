@@ -46,7 +46,7 @@ Zen.territorio = (() => {
     });
     $('tRank').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) elegir(tr.dataset.id, true); });
     $('tRank').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); elegir(tr.dataset.id, true); } });
-    $('tToMotor').addEventListener('click', () => { const b = last && last.filas.find(f => f.id === q.sel); if (b) Zen.app.territorio.set({ N: Math.round(b.familias), barrio: b.nombre, id: b.id }); });
+    $('tToMotor').addEventListener('click', () => { const b = last && last.filas.find(f => f.id === q.sel); if (b) Zen.app.territorio.set({ N: Math.round(b.familias), barrio: b.nombre, id: b.id, aplicar: true }); });
   }
 
   function capas() {

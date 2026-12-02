@@ -18,7 +18,7 @@ Zen.suelo = (() => {
     $('sInputs').innerHTML = `<div class="grp"><h3>La moneda</h3><div class="f"><label for="s-tc">Tipo de cambio<small>para mostrar la cuota en pesos</small></label><input id="s-tc" type="number" step="10" min="1" inputmode="decimal"></div></div>`
       + Object.keys(G).map(g => `<div class="grp" data-g="${g}"><h3>${G[g]}</h3>` + F.filter(f => f.g === g).map(f => `<div class="f"><label for="s-${f.id}">${f.l}<small>${f.u}</small></label><input id="s-${f.id}" type="number" min="0" step="${f.s}" inputmode="decimal"></div>`).join('') + '</div>').join('');
     $('sInputs').addEventListener('input', e => { const id = e.target.id.slice(2), v = parseFloat(e.target.value); if (isNaN(v) || v < 0) return; if (id === 'tc' && !v) return; q[id] = v; render(); });
-    $('sToMotor').addEventListener('click', () => { if (last) Zen.app.suelo.set({ N: Math.round(last.elegibles), pd: q.mora }); });
+    $('sToMotor').addEventListener('click', () => { if (last) Zen.app.suelo.set({ N: Math.round(last.elegibles), pd: q.mora, aplicar: true }); });
     new ResizeObserver(chart).observe($('sChart'));
     F.forEach(f => $('s-' + f.id).value = q[f.id]); $('s-tc').value = q.tc;
   }

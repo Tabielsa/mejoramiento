@@ -41,6 +41,16 @@ const senHit = modelo.umbral(base, q => { const X = modelo.port(q); return model
 near('mora base desde la que pierde el senior', senHit, 19.4, .5);
 near('mora base desde la que la línea pierde', modelo.umbral(base, q => modelo.port(q).res < 0), 14.1, .3);
 
+// Título de la matriz mora × inflación: desde qué mora base cada crédito pierde (motor.js, #gridTitle)
+const corte = (p, infl) => modelo.umbral({ ...p, infl }, q => modelo.port(q).perLoan < 0);
+near('matriz: cada crédito pierde desde, valores iniciales', corte(base, base.infl), 14.1, .3);
+near('matriz: con la inflación duplicada (UVA casi no cambia)', corte(base, base.infl * 2), 14.1, .3);
+near('matriz: escenario Escala provincial', corte({ ...base, ...D.PRE['Escala provincial'] }, base.infl), 19.7, .3);
+near('matriz: escenario Con operador y seguro', corte({ ...base, ...D.PRE['Con operador y seguro'] }, base.infl), 28.5, .3);
+const fijos = { ...base, idx: 'pesos' };
+near('matriz: pesos fijos, inflación actual', corte(fijos, base.infl), 10.8, .3);
+near('matriz: pesos fijos con la inflación duplicada (pierde aun sin mora)', corte(fijos, base.infl * 2), 0, .3);
+
 // Suelo: regularización negociada (USD)
 const SU = datos.suelo, sq = { ...Object.fromEntries(SU.F.map(f => [f.id, f.v])), ...SU.extra }, z = modelo.suelo(sq);
 near('suelo: capital necesario', z.need, 189720, 50);

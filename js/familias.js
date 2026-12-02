@@ -31,7 +31,7 @@ Zen.familias = (() => {
     $('mix').addEventListener('input', e => { const id = e.target.id.slice(2), v = parseFloat(e.target.value); if (isNaN(v) || v < 0) return; S.mix[id] = v; render(false); });
     $('sumBody').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; S.plazo = +b.dataset.n; render(false); });
     $('sumBody').addEventListener('change', e => { if (e.target.id !== 'ing') return; S.ing = e.target.value; render(false); });
-    $('toMotor').addEventListener('click', () => { if (ticket) Zen.app.ticket.set({ ...ticket, ts: Date.now() }); });
+    $('toMotor').addEventListener('click', () => { if (ticket) Zen.app.ticket.set({ ...ticket, ts: Date.now(), aplicar: true }); });
     $('barBtn').addEventListener('click', () => $('sum').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
   }
 
