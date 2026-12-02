@@ -92,7 +92,7 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
   - Lectura en la ficha: "Se consolida" con 10 puntos o más de construido nuevo dentro del barrio, "Se expande hacia afuera" con 10 puntos o más en el anillo, si no "Estable". El umbral de 10 puntos es estimación de Zenobia.
   - Estado (2 dic 2026): sin datos. Falta correr el script con una cuenta de Earth Engine.
 - Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
-- Mapa: Leaflet 1.9.4 (unpkg, con SRI). Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
+- Mapa: Leaflet 1.9.4, copiado en el repo desde unpkg (2 dic 2026; hashes SHA-256 iguales al SRI publicado: `leaflet.js` 20nQCchB…lvTlZBo=, `leaflet.css` p4NxAoJB…R9BMY=), licencia BSD-2. Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
 
 ## Inflación, salarios y costos
 - REM BCRA oct 2026: 2026 en 30,4%, 2027 en 21,9%, 2028 en 15,3%.

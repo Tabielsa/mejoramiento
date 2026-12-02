@@ -13,6 +13,8 @@ Idioma: español rioplatense, con voseo. Moneda: pesos de hoy por defecto; el mo
 
 ```
 index.html        marcado de las cuatro vistas y navegación
+css/leaflet/      estilos e íconos de Leaflet 1.9.4 (copia de unpkg)
+js/vendor/leaflet.js  Leaflet 1.9.4 con LEAFLET-LICENSE (BSD-2)
 css/estilos.css   estilos; las reglas de cada vista van con prefijo #v-instituto o #v-familias
 js/datos.js       TODOS los supuestos y referencias (campos del motor, catálogo, mora de referencia, presets)
 js/modelo.js      lógica pura sin DOM: unit(), port(), cascada(), umbral(), presupuesto(), cuota(), ticketCartera(), suelo(), tir(), prioridad()
@@ -36,7 +38,7 @@ entrega-expertos/ copia para la prueba con expertos (index.html, css/, js/, zip 
 .claude/launch.json  servidores de vista previa: estatico (puerto 8765, la app) y entrega (8766, la copia de entrega)
 ```
 
-Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para que funcionen abriendo `index.html` directo desde el disco y con drag and drop en Netlify. No agregar dependencias sin necesidad. La única externa es Leaflet 1.9.4, que se carga desde unpkg con SRI (como Montserrat, necesita internet); si no carga, el territorio muestra el ranking sin mapa.
+Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para que funcionen abriendo `index.html` directo desde el disco y con drag and drop en Netlify. No agregar dependencias sin necesidad. La única externa es Leaflet 1.9.4, que va copiada en el repo (`js/vendor/leaflet.js` con su licencia BSD-2 y `css/leaflet/`), porque el visor de artifacts bloquea estilos externos; son los mismos archivos de unpkg (coinciden los hashes SRI). Montserrat y los mosaicos del mapa siguen necesitando internet; si Leaflet no carga, el territorio muestra el ranking sin mapa.
 
 ## Cómo trabajar
 
