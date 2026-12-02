@@ -1,15 +1,17 @@
-Motor de mejoramiento habitacional - versión para la prueba con expertos
-Armada el 30 nov 2026 desde el commit 8684d78 (la app no cambió desde entonces).
+Motor de mejoramiento habitacional - entregable para testear
+Armado el 2 dic 2026 con la versión que integra la v4 (commit 8013163).
 
 Qué hay
-- mejoramiento/      la app: index.html, css/ y js/. Abrir index.html con doble clic.
-- mejoramiento.zip   lo mismo comprimido, con index.html en la raíz.
+- mejoramiento.zip   la app completa: index.html, css/, js/ e img/. No lleva tests, tools ni datos fuente.
+
+Para probarla en una computadora
+- Descomprimir el zip y abrir index.html con doble clic.
 
 Para publicarla en Netlify (desde la computadora con la cuenta)
 1. Entrar a app.netlify.com con la cuenta de Zenobia.
 2. Sites > Add new site > Deploy manually.
-3. Arrastrar la carpeta mejoramiento/ (o el zip).
-4. Pasar el enlace a los expertos. Cada vista: #instituto, #suelo, #territorio, #familias.
+3. Arrastrar el zip (o la carpeta descomprimida).
+4. Pasar el enlace. Cada vista: #instituto, #suelo, #territorio, #familias.
 
-Necesita internet para la tipografía y el mapa.
+Necesita internet para la tipografía y los mosaicos del mapa (Leaflet ya va adentro).
 El guion de la prueba está en el documento "Guion de prueba con expertos".

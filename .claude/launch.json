@@ -12,18 +12,6 @@
         "."
       ],
       "port": 8765
-    },
-    {
-      "name": "entrega",
-      "runtimeExecutable": "python",
-      "runtimeArgs": [
-        "-m",
-        "http.server",
-        "8766",
-        "--directory",
-        "entrega-expertos/mejoramiento"
-      ],
-      "port": 8766
     }
   ]
 }
