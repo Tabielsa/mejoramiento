@@ -94,6 +94,11 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 - Índice de prioridad (familias × déficit × cercanía, cercanía 0,5 a 2.000 m del corralón): estimación de Zenobia, sin validar.
 - Mapa: Leaflet 1.9.4, copiado en el repo desde unpkg (2 dic 2026; hashes SHA-256 iguales al SRI publicado: `leaflet.js` 20nQCchB…lvTlZBo=, `leaflet.css` p4NxAoJB…R9BMY=), licencia BSD-2. Fondo CARTO `light_all`: desde 2026 pide una clave gratuita (carto.com/basemaps/apikey; no comercial hasta 5 M de pedidos por mes, comercial hasta 1 M; atribución "© OpenStreetMap contributors, © CARTO"). Sin clave pone marca de agua, por eso el fondo por defecto es el estándar de OpenStreetMap (tile.openstreetmap.org, uso liviano con atribución).
 
+## Cartera de un barrio (3 dic 2026)
+- Un barrio es un stock de familias; el motor trabaja con créditos por año. Conversión: créditos por año = familias × toma ÷ años, con un mínimo de 1.
+- Toma 35% (parte de las familias de un barrio que toma un crédito) y 3 años para colocar la cartera: **estimaciones de Zenobia, sin validar**. Se editan en el recuadro del puente, en el motor. Validar con la toma real de líneas de mejoramiento provinciales y del piloto.
+- Con esos valores: El Molino (682 familias) da 80 créditos por año, que no cubren la estructura central del escenario inicial; los 20 primeros barrios de Las Heras (3.572 familias) dan 417 y la cubren.
+
 ## Inflación, salarios y costos
 - REM BCRA oct 2026: 2026 en 30,4%, 2027 en 21,9%, 2028 en 15,3%.
 - Índice de salarios INDEC: el no registrado creció 59,5% interanual contra 29,6% del privado registrado (jun 2026), pero se estima con la EPH y tiene un rezago de cinco meses.

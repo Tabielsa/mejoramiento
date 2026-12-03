@@ -185,6 +185,22 @@ ok('renabap IGN: sin provincia ni radios avisa', /provincia/.test(errP));
 const pcen = modelo.prioridad([{ id: 'a', nombre: 'A', familias: 100, calidadBaja: .5 }, { id: 'b', nombre: 'B', familias: 300, calidadBaja: .1 }], {});
 ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[0].id === 'a' && Math.abs(pcen.filas[0].indice - 50) < 1e-9);
 
+// Cartera de un barrio: el barrio es un stock de familias y el motor trabaja con créditos por año (motor.js)
+{
+  const c3 = { console }; c3.window = c3; vm.createContext(c3);
+  for (const f of ['js/datos.js', 'js/modelo.js', 'js/motor.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), c3, { filename: f });
+  const T = c3.Zen.motor.prueba, P = T.p();
+  ok('cartera: toma 35% y 3 años por defecto (estimación de Zenobia)', P.toma === 35 && P.anios === 3 && P.cartera === null);
+  ok('cartera: las 682 familias de El Molino son 80 créditos por año', T.porAnio(682) === 80);
+  T.vincular('terr', 3572, 'los 20 primeros barrios de Las Heras');
+  const Rlh = c3.Zen.modelo.port(P);
+  ok('cartera: 3.572 familias son 417 créditos por año y cubren la estructura central', P.N === 417 && Rlh.be > 0 && Rlh.be <= P.N);
+  ok('cartera: vinculada mientras N sea la conversión', T.vinculada('terr', 3572));
+  P.N = 500;
+  ok('cartera: editar N a mano suelta el vínculo', !T.vinculada('terr', 3572));
+  ok('cartera: un barrio chico da al menos un crédito por año', T.porAnio(1) === 1);
+}
+
 // Dinámica del suelo: tools/dinamica.js con un CSV de prueba en una carpeta temporal (no toca js/)
 {
   const os = require('os'), cp = require('child_process');

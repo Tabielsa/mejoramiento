@@ -253,3 +253,11 @@ thead th{font-size:12px;color:var(--soft);font-weight:600}
 #v-territorio .cmd{background:var(--pz);color:var(--pzink);padding:12px 14px;margin:0;font-size:13px;overflow-x:auto;white-space:pre}
 @media(max-width:640px){#v-territorio .ficha{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:no-preference){.tool .bar,.tool .meter i,.tool .thermo .you{transition:left .3s,width .3s}#v-familias .item{transition:border-color .2s}}
+
+/* ---------- Puentes con conversión, buscador ---------- */
+.tool .tk .conv{display:block;margin-top:6px}
+.tool .tk .conv input{width:4.2em;min-height:32px;padding:0 6px;margin:0 2px;font:inherit;font-weight:700}
+.tool .tk .escala{display:block;margin-top:6px;font-weight:600;color:var(--neg,#9a5a3a)}
+.tool .tk .escala.ok{color:var(--pos,#5A6B49)}
+.tool .headnote{margin:10px 0 14px;padding:10px 14px;background:rgba(237,232,223,.12);font-size:15px;line-height:1.45;max-width:640px}
+.tool .headnote a{color:inherit;font-weight:700}

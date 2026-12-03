@@ -3,7 +3,8 @@ window.Zen = window.Zen || {};
 
 Zen.motor = (() => {
   const { G, F, IDX, ORDEN, PRIO, REFS, PRE, extra } = Zen.datos.motor, M = Zen.modelo;
-  const DEF = { ...Object.fromEntries(F.map(f => [f.id, f.v])), ...extra };
+  // toma y anios: con qué parte de las familias de un barrio se coloca un crédito y en cuántos años (estimación de Zenobia, editable).
+  const DEF = { ...Object.fromEntries(F.map(f => [f.id, f.v])), ...extra, toma: 35, anios: 3, cartera: null };
   const KEY = 'zen-motor';
   let p = { ...DEF }, last = null;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) p = { ...DEF, ...s }; } catch (e) {}
@@ -40,6 +41,13 @@ Zen.motor = (() => {
     });
     $('refs').addEventListener('click', e => { const v = e.target.dataset.pd; if (!v) return; p.pd = +v; fill(); render(); });
     $('copy').addEventListener('click', copy);
+    $('inputs').addEventListener('change', e => {
+      const k = { 'c-toma': 'toma', 'c-anios': 'anios' }[e.target.id]; if (!k) return;
+      const v = parseFloat(e.target.value); if (!(v > 0)) return;
+      p[k] = k === 'toma' ? Math.min(100, v) : Math.min(10, Math.round(v));
+      if (p.cartera && p.cartera.stock) p.N = porAnio(p.cartera.stock);
+      fill(); render();
+    });
     // Resultados en cuatro pestañas: la información queda toda, se ve de a una pregunta por vez.
     const TK = 'zen-motor-tab', tabs = [...document.querySelectorAll('#v-instituto .vtabs [role=tab]')];
     const pick = t => {
@@ -77,29 +85,49 @@ Zen.motor = (() => {
     } else el.innerHTML = '<a href="#familias" title="Catálogo de mejoras y precios de obra">Costo de obra desde el catálogo</a>';
   }
 
+  // Un barrio es un stock de familias; el motor trabaja con créditos por año. La conversión: familias × toma ÷ años.
+  const porAnio = stock => Math.max(1, Math.round(stock * p.toma / 100 / Math.max(1, p.anios)));
+  const vincular = (desde, stock, nombre) => { p.cartera = { desde, stock, nombre }; p.N = porAnio(stock); };
+  const vinculada = (desde, stock) => p.cartera && p.cartera.desde === desde && p.cartera.stock === stock && p.N === porAnio(stock);
+  const conversion = stock => `<span class="conv">Con <input type="number" id="c-toma" min="1" max="100" step="5" value="${p.toma}" aria-label="Toma esperada, % de familias"> % de toma en <input type="number" id="c-anios" min="1" max="10" step="1" value="${p.anios}" aria-label="Años para colocar la cartera"> años son <b>${nf.format(porAnio(stock))}</b> créditos por año.</span><span class="escala"></span>`;
+
   function sueloBox() {
-    const s = llegar(Zen.app.suelo, s => { if (s.N > 0) { p.N = s.N; p.pd = s.pd; } }), el = $('sueloBox');
+    const s = llegar(Zen.app.suelo, s => { if (s.N > 0) { vincular('suelo', s.N, 'el barrio del módulo Suelo'); p.pd = s.pd; } }), el = $('sueloBox');
     if (s && s.N > 0) {
-      const used = p.N === s.N && p.pd === s.pd;
-      el.innerHTML = used ? `<span>La cartera y la mora base vienen del módulo Suelo: ${nf.format(s.N)} familias con el lote al día y ${s.pd}% de mora en el pago del lote.</span><a href="#suelo">Volver al suelo</a>`
+      el.innerHTML = vinculada('suelo', s.N) && p.pd === s.pd ? `<span>La cartera y la mora base vienen del módulo Suelo: ${nf.format(s.N)} familias con el lote al día y ${s.pd}% de mora en el pago del lote.</span>${conversion(s.N)}<a href="#suelo">Volver al suelo</a>`
         : `<span>El módulo Suelo proyecta ${nf.format(s.N)} familias con 24 cuotas del lote y ${s.pd}% de mora en ese pago.</span><button type="button" id="useSuelo">Usar como cartera y mora base</button><a href="#suelo">Ver el suelo</a>`;
-      const b = $('useSuelo'); if (b) b.onclick = () => { p.N = s.N; p.pd = s.pd; fill(); render(); };
+      const b = $('useSuelo'); if (b) b.onclick = () => { vincular('suelo', s.N, 'el barrio del módulo Suelo'); p.pd = s.pd; fill(); render(); };
     } else el.innerHTML = '<a href="#suelo" title="Si el barrio está en suelo privado, el pago del lote da un historial de mora propio">Mora base desde el suelo</a>';
   }
 
   function terrBox() {
-    const t = llegar(Zen.app.territorio, t => { if (t.N > 0) p.N = t.N; }), el = $('terrBox');
+    const t = llegar(Zen.app.territorio, t => { if (t.N > 0) vincular('terr', t.N, t.barrio); }), el = $('terrBox');
     if (t && t.N > 0) {
-      el.innerHTML = p.N === t.N ? `<span>La cartera viene del territorio: las ${nf.format(t.N)} familias de ${esc(t.barrio)}.</span><a href="#territorio">Volver al territorio</a>`
+      el.innerHTML = vinculada('terr', t.N) ? `<span>La cartera viene del territorio: ${nf.format(t.N)} familias en ${esc(t.barrio)}.</span>${conversion(t.N)}<a href="#territorio">Volver al territorio</a>`
         : `<span>En el territorio elegiste ${esc(t.barrio)}, con ${nf.format(t.N)} familias.</span><button type="button" id="useTerr">Usar como cartera</button><a href="#territorio">Ver el ranking</a>`;
-      const b = $('useTerr'); if (b) b.onclick = () => { p.N = t.N; fill(); render(); };
+      const b = $('useTerr'); if (b) b.onclick = () => { vincular('terr', t.N, t.barrio); fill(); render(); };
     } else el.innerHTML = '<a href="#territorio" title="El ranking ordena los barrios populares por familias y déficit">Cartera desde un barrio del territorio</a>';
+  }
+
+  // Aviso de escala: un barrio solo rara vez cubre la estructura central de la línea.
+  function escala(R) {
+    const hn = $('headNote'), c = p.cartera, ligada = c && c.stock && p.N === porAnio(c.stock);
+    hn.hidden = !ligada;
+    if (ligada) hn.innerHTML = `Son ${nf.format(p.N)} créditos por año de ${nf.format(c.stock)} familias en ${esc(c.nombre)}, con ${p.toma}% de toma en ${p.anios} años. `
+      + (!R.be ? 'Con estos supuestos ningún volumen cubre la estructura central.' : R.be <= R.N ? 'Cubre la estructura central.'
+        : `No alcanza para la estructura central, que pide ${nf.format(R.be)} por año: ${c.desde === 'terr' ? '<a href="#territorio">sumá barrios desde el territorio</a>' : 'sumá barrios o bajá la estructura'}.`);
+    const el = document.querySelector('#inputs .escala'); if (!el) return;
+    const n = p.cartera && p.cartera.stock ? porAnio(p.cartera.stock) : 0;
+    el.className = 'escala' + (R.be && R.be <= R.N ? ' ok' : '');
+    el.textContent = !R.be ? 'Con estos supuestos ningún volumen cubre la estructura central: revisá tasa, mora o costos.'
+      : R.be <= R.N ? `Cubre la estructura central, que pide ${nf.format(R.be)} créditos por año.`
+      : `No alcanza para cubrir la estructura central: pide ${nf.format(R.be)} créditos por año, unas ${nf.format(Math.ceil(R.be / Math.max(1, n)))} carteras como esta. ${p.cartera.desde === 'terr' ? 'Desde el territorio podés llevar los primeros barrios del departamento.' : 'Sumá barrios o bajá la estructura central.'}`;
   }
 
   function render() {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     tkBox(); sueloBox(); terrBox(); if (Zen.app.resumir) Zen.app.resumir('inputs');
-    const R = port(p), ok = R.res >= 0; last = R;
+    const R = port(p), ok = R.res >= 0; last = R; escala(R);
     $('headline').textContent = `Con ${nf.format(R.N)} familias por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;
     $('kpis').innerHTML = k(mon(R.res), 'Resultado anual de la línea' + (p.sub ? ', con aporte no reembolsable' : ''), ok ? 'pos' : 'neg', true)
@@ -200,7 +228,7 @@ Zen.motor = (() => {
   async function copy() {
     const R = last; if (!R) return;
     const t = `Línea de mejoramiento habitacional (Zenobia Studio)
-Familias por año: ${nf.format(R.N)}
+Familias por año: ${nf.format(R.N)}${p.cartera && p.cartera.stock && p.N === porAnio(p.cartera.stock) ? ` (cartera de ${nf.format(p.cartera.stock)} familias en ${p.cartera.nombre}, con ${p.toma}% de toma en ${p.anios} años)` : ''}
 Crédito promedio: ${mon(R.P)} a ${p.plazo} meses, tasa real ${p.tasa}% mensual, ajuste ${IDX[p.idx]}
 Cuota inicial: ${mon(R.pay1)} (${pct(R.ratio)} del ingreso; tope ${p.tope}%)
 Mora efectiva: ${pct(R.pd, 1)} anual
@@ -215,5 +243,5 @@ Supuestos ilustrativos, no calibrados con cartera real.`;
     try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Copiado.'; } catch (e) { $('copyMsg').textContent = 'El navegador no permitió copiar.'; }
   }
 
-  return { init, render };
+  return { init, render, prueba: { porAnio: s => porAnio(s), vincular: (d, s, n) => vincular(d, s, n), vinculada: (d, s) => !!vinculada(d, s), p: () => p } };
 })();
