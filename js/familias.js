@@ -4,7 +4,7 @@ window.Zen = window.Zen || {};
 Zen.familias = (() => {
   const { R, P0, PL, sel0 } = Zen.datos.familias, M = Zen.modelo;
   const KEY = 'zen-familias';
-  let S = { sel: { ...sel0 }, q: Object.fromEntries(R.map(r => [r.id, r.q])), mix: Object.fromEntries(R.map(r => [r.id, r.mix])), p: { ...P0 }, plazo: 24, ing: '' };
+  let S = { sel: { ...sel0 }, q: Object.fromEntries(R.map(r => [r.id, r.q])), mix: Object.fromEntries(R.map(r => [r.id, r.mix])), p: { ...P0 }, plazo: 30, ing: '' };
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) S = { ...S, ...s, p: { ...P0, ...(s.p || {}) } }; } catch (e) {}
 
   const $ = id => document.getElementById(id);
@@ -41,7 +41,7 @@ Zen.familias = (() => {
       const on = !!S.sel[r.id], c = M.presupuesto([[r, S.q[r.id]]], S.p);
       $('c-' + r.id).checked = on; document.querySelector(`.item[data-id="${r.id}"]`).classList.toggle('on', on);
       if (syncInputs || document.activeElement !== $('q-' + r.id)) $('q-' + r.id).value = S.q[r.id];
-      $('t-' + r.id).textContent = mill(c.tot); $('d-' + r.id).textContent = `${c.dias} días de obra`;
+      $('t-' + r.id).textContent = ars(c.tot); $('t-' + r.id).title = 'Materiales y mano de obra, antes de imprevistos y técnico'; $('d-' + r.id).textContent = `${c.dias} días de obra`;
     });
     if (syncInputs) { Object.keys(S.p).forEach(k => { const el = $('p-' + k); if (el) el.value = S.p[k]; }); R.forEach(r => $('m-' + r.id).value = S.mix[r.id]); }
 
@@ -68,7 +68,7 @@ Zen.familias = (() => {
     ticket = M.ticketCartera(R, S.mix, S.p);
     const t = ticket;
     $('mixRes').innerHTML = `<div><b>${mill(t.tot)}</b><span>Ticket promedio por familia</span></div><div><b>USD ${nf.format(t.tot / S.p.tc)}</b><span>Al tipo de cambio de ${nf.format(S.p.tc)}</span></div><div><b>${Math.round(t.mat / (t.mat + t.mo) * 100)}%</b><span>Materiales en el costo de obra</span></div><div><b>${Math.round(t.dias)} días</b><span>Obra promedio por familia</span></div>`;
-    $('mixNote').textContent = `Para el motor: materiales USD ${nf.format(t.matUSD)}, mano de obra USD ${nf.format(t.moUSD)} con honorarios técnicos del ${S.p.hon}%. Materiales y mano de obra ya incluyen ${S.p.imp}% de imprevistos.`;
+    $('mixNote').textContent = `El botón lleva este promedio de la mezcla, no el presupuesto de una familia de arriba. Para el motor: materiales USD ${nf.format(t.matUSD)}, mano de obra USD ${nf.format(t.moUSD)} con honorarios técnicos del ${S.p.hon}%. Materiales y mano de obra ya incluyen ${S.p.imp}% de imprevistos.`;
     $('instTitle').textContent = `Para el instituto: una cartera típica cuesta ${mill(t.tot)} por familia`;
   }
 

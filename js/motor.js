@@ -130,7 +130,7 @@ Zen.motor = (() => {
     const R = port(p), ok = R.res >= 0; last = R; escala(R);
     $('headline').textContent = `Con ${nf.format(R.N)} familias por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;
-    $('kpis').innerHTML = k(mon(R.res), 'Resultado anual de la línea' + (p.sub ? ', con aporte no reembolsable' : ''), ok ? 'pos' : 'neg', true)
+    $('kpis').innerHTML = k(mon(R.perLoan), 'Resultado por crédito' + (p.sub ? ', con aporte no reembolsable' : ''), R.perLoan >= 0 ? 'pos' : 'neg', true)
       + k(pct(R.recup), 'Recupero de cuotas, comparable con el de un instituto', R.recup >= .85 ? 'pos' : 'neg')
       + k(pct(R.oss), 'Autosuficiencia: ingresos sobre costos', R.oss >= 1 ? 'pos' : 'neg')
       + k(mon(R.pay1), `Cuota del primer mes, ${pct(R.ratio)} del ingreso`, R.ratio > p.tope / 100 ? 'neg' : '')
@@ -229,7 +229,7 @@ Zen.motor = (() => {
     const R = last; if (!R) return;
     const t = `Línea de mejoramiento habitacional (Zenobia Studio)
 Familias por año: ${nf.format(R.N)}${p.cartera && p.cartera.stock && p.N === porAnio(p.cartera.stock) ? ` (cartera de ${nf.format(p.cartera.stock)} familias en ${p.cartera.nombre}, con ${p.toma}% de toma en ${p.anios} años)` : ''}
-Crédito promedio: ${mon(R.P)} a ${p.plazo} meses, tasa real ${p.tasa}% mensual, ajuste ${IDX[p.idx]}
+Crédito promedio: ${mon(R.P)} a ${p.plazo} meses, tasa real ${p.tasa.toLocaleString('es-AR')}% mensual, ajuste ${IDX[p.idx]}
 Cuota inicial: ${mon(R.pay1)} (${pct(R.ratio)} del ingreso; tope ${p.tope}%)
 Mora efectiva: ${pct(R.pd, 1)} anual
 Recupero de cuotas: ${pct(R.recup)}

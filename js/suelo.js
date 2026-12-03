@@ -26,7 +26,7 @@ Zen.suelo = (() => {
   function render() {
     try { localStorage.setItem(KEY, JSON.stringify(q)); } catch (e) {}
     const z = M.suelo(q); last = z;
-    $('sHead').textContent = `Regularizar ${nf.format(z.L)} lotes necesita ${usd(z.need)} de capital y le devuelve al propietario el ${pct(z.ownerPct)} del valor del suelo`;
+    $('sHead').textContent = `Regularizar ${nf.format(z.L)} lotes necesita ${usd(z.need)} de capital y le paga al propietario el ${pct(z.ownerPct)} del valor del suelo`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;
     $('sKpis').innerHTML = k(usd(z.need), `Capital que hace falta antes de cobrar; la caja toca fondo en el mes ${z.minAt}`, 'neg', true)
       + k(ars(z.C), `Cuota del lote, ${pct(z.ratio)} del ingreso`, z.ratio > .2 ? 'neg' : 'pos')

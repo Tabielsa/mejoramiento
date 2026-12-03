@@ -82,7 +82,7 @@ Zen.datos = {
     ],
     // Precios de mano de obra y condiciones. of/ay: UOCRA zona A nov 2026 ($/h)
     P0: { of: 6697, ay: 5696, fac: 1.25, imp: 10, hon: 12, tasa: 1.8, tc: 1550, tope: 20 },
-    PL: [12, 18, 24, 36],
+    PL: [12, 18, 24, 30, 36],
     sel0: { techo: true, humedad: true }
   },
 
