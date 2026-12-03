@@ -46,6 +46,25 @@ Zen.territorio = (() => {
     });
     $('tRank').addEventListener('click', e => { const tr = e.target.closest('tr[data-id]'); if (tr) elegir(tr.dataset.id, true); });
     $('tRank').addEventListener('keydown', e => { const tr = e.target.closest('tr[data-id]'); if (tr && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); elegir(tr.dataset.id, true); } });
+    $('tToMotorTop').addEventListener('click', () => {
+      const R = last; if (!R || !R.filas.length) return;
+      const top = R.filas.slice(0, q.top), fam = Math.round(top.reduce((s, f) => s + f.familias, 0));
+      Zen.app.territorio.set({ N: fam, barrio: `los ${top.length} primeros barrios de ${q.depto || (D && D.fuente.provincia) || 'la provincia'}`, ids: top.map(f => f.id), aplicar: true });
+    });
+    // Buscador: encuentra un barrio por nombre aunque esté fuera del ranking visible o del filtro.
+    const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    $('tBuscar').addEventListener('input', e => {
+      const v = norm(e.target.value.trim()), out = $('tBuscarRes');
+      if (v.length < 2) { out.innerHTML = ''; return; }
+      const hits = barrios.filter(b => norm(b.nombre).includes(v)).slice(0, 8);
+      out.innerHTML = hits.length ? hits.map(b => { const f = last && last.porId[b.id]; return `<li><button type="button" data-id="${esc(b.id)}"><b>${esc(b.nombre)}</b> <span>${esc(b.depto || '')}${f ? `, puesto ${f.rank} de ${nf.format(last.filas.length)}` : ', fuera del filtro'}</span></button></li>`; }).join('') : '<li class="nada">Ningún barrio con ese nombre en el registro cargado.</li>';
+    });
+    $('tBuscarRes').addEventListener('click', e => {
+      const b = e.target.closest('button[data-id]'); if (!b) return;
+      if (!(last && last.porId[b.dataset.id])) { q.depto = ''; q.minFam = 0; $('t-depto').value = ''; $('t-minFam').value = 0; }
+      elegir(b.dataset.id, true); $('tBuscarRes').innerHTML = ''; $('tBuscar').value = '';
+      $('tSel').scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    });
     $('tToMotor').addEventListener('click', () => { const b = last && last.filas.find(f => f.id === q.sel); if (b) Zen.app.territorio.set({ N: Math.round(b.familias), barrio: b.nombre, id: b.id, aplicar: true }); });
   }
 
@@ -134,6 +153,8 @@ Zen.territorio = (() => {
         + k(R.filas[0] ? esc(R.filas[0].nombre) : 'Ninguno', 'Primer barrio del ranking')
         + k(nf.format(T.CAPAS.filter(c => bs.some(b => b[c.id] != null)).length) + ' de ' + T.CAPAS.length, 'Capas de déficit y cercanía con datos');
       const soloFam = R.filas.every(f => f.faltan.length === T.CAPAS.length);
+      { const n = Math.min(q.top, R.filas.length), fam = R.filas.slice(0, n).reduce((s, f) => s + f.familias, 0);
+        $('tToMotorTop').hidden = n < 2; $('tToMotorTop').textContent = `Llevar los ${n} primeros barrios de ${zona} al motor (${nf.format(fam)} familias)`; }
       $('tRankTitle').textContent = R.filas[0] ? `${R.filas[0].nombre} encabeza el ranking con ${nf.format(R.filas[0].familias)} familias` : 'Ranking de barrios';
       $('tRankSub').textContent = soloFam ? 'Por ahora ordena solo por familias: faltan las capas de déficit constructivo y de cercanía al corralón.' : 'Índice relativo al primer barrio (100). Tocá una fila para verla en el mapa.';
       $('tRank').innerHTML = top.map(f => `<tr data-id="${esc(f.id)}" tabindex="0"${f.id === q.sel ? ' class="on" aria-selected="true"' : ''}><td>${f.rank}</td><td><b>${esc(f.nombre)}</b>${f.depto ? `<small>${esc(f.depto)}</small>` : ''}</td><td>${nf.format(f.familias)}</td><td>${ha(f.sup)}${f.supCalc ? '<small>calculada</small>' : ''}</td><td>${f.registro ? 'RENABAP' : 'No'}</td><td><b>${Math.round(f.rel * 100)}</b></td></tr>`).join('');
@@ -157,7 +178,7 @@ Zen.territorio = (() => {
         + dato(b.distCorralon == null ? 'Sin dato' : (b.distCorralon >= 1000 ? nf1.format(b.distCorralon / 1000) + ' km' : nf.format(b.distCorralon) + ' m'), b.corralonId ? `${CAPA_L.distCorralon}: ${esc(b.corralon || 'sin nombre en OSM')}${b.corralonVerificar ? ' (a verificar)' : ''}` : CAPA_L.distCorralon);
       $('tFicha').innerHTML += dinamica(b.id);
       $('tToMotor').hidden = !(b.familias > 0);
-      $('tToMotor').textContent = `Llevar las ${nf.format(b.familias)} familias al motor`;
+      $('tToMotor').textContent = `Llevar las ${nf.format(b.familias)} familias de ${b.nombre} al motor`;
     } else {
       $('tSelTitle').textContent = todo ? `${todo.nombre} quedó fuera del filtro` : 'Elegí un barrio';
       $('tSelSub').textContent = barrios.length ? 'Tocá un barrio en el mapa o en el ranking para ver sus datos.' : 'Cuando haya barrios cargados, vas a poder elegir uno y llevar sus familias al motor como cartera.';

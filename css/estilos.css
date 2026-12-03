@@ -261,3 +261,13 @@ thead th{font-size:12px;color:var(--soft);font-weight:600}
 .tool .tk .escala.ok{color:var(--pos,#5A6B49)}
 .tool .headnote{margin:10px 0 14px;padding:10px 14px;background:rgba(237,232,223,.12);font-size:15px;line-height:1.45;max-width:640px}
 .tool .headnote a{color:inherit;font-weight:700}
+.tool .go.alt{background:var(--panel);color:var(--ink);margin-inline-start:8px}
+#v-territorio .buscar{position:relative;margin:4px 0 12px;max-width:520px}
+#v-territorio .buscar label{display:block;font-weight:700;font-size:14px;margin-bottom:4px}
+#v-territorio .buscar input{width:100%;min-height:44px;padding:0 12px;font:inherit;border:0;background:var(--panel);color:var(--ink)}
+#v-territorio .buscar ul{list-style:none;margin:0;padding:0}
+#v-territorio .buscar li button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:10px 12px;background:var(--card);margin-top:2px}
+#v-territorio .buscar li button:hover,#v-territorio .buscar li button:focus-visible{background:var(--panel);outline:none}
+#v-territorio .buscar li span{color:var(--soft);font-size:13px}
+#v-territorio .buscar li.nada{padding:10px 12px;color:var(--soft);font-size:13px}
+@media(max-width:600px){.tool .go.alt{margin:8px 0 0}}
