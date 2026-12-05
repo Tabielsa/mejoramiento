@@ -216,6 +216,16 @@ ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[
   ok('dinámica: el archivo de la app no cambia', fs.readFileSync(real, 'utf8') === antes);
   ok('edificaciones: convierte huellas, superficie y serie temporal', dw.porId['3100'].obN === 44 && dw.porId['3100'].obM2 === 72.4 && dw.porId['3100'].tn2 === 42 && dw.porId['3100'].th1 === 3.1 && dw.porId['3102'].obN === null);
   ok('edificaciones: guarda las fuentes de Open Buildings', /Open Buildings V3/.test(dw.fuente.ob) && dw.fuente.temporal.a1 === 2016 && dw.fuente.temporal.a2 === 2023);
+  // Ficha del barrio con el archivo convertido, cargado solo en este contexto (js/ no cambia).
+  const c4 = { console, localStorage: { getItem: () => null, setItem() {} } }; c4.window = c4; vm.createContext(c4);
+  for (const f of ['js/datos.js', 'js/modelo.js', 'js/territorio-datos.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), c4);
+  vm.runInContext(fs.readFileSync(out, 'utf8'), c4);
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'js', 'territorio.js'), 'utf8'), c4);
+  const fam = c4.Zen.territorioDatos.barrios.find(b => b.id === '3100').familias, ficha = c4.Zen.territorio.prueba.dinamica('3100');
+  ok(`edificaciones: la ficha muestra familias por edificación (${fam} familias, 44 edificaciones)`, fam === 66 && ficha.includes('Edificaciones detectadas en 2023, 1,5 familias por edificación'));
+  ok('edificaciones: cambio 2016-2023 en cantidad y altura', ficha.includes('35 → 42') && ficha.includes('(+20%)') && ficha.includes('3,1 → 3,4 m') && ficha.includes('72 m²'));
+  ok('edificaciones: lectura con los umbrales (1,3 familias, +15%, +0,5 m)', ficha.includes('1,5 familias por edificación: probables hogares') && ficha.includes('suma edificaciones') && !ficha.includes('crece en altura'));
+  ok('edificaciones: sin huellas no agrega nada', !c4.Zen.territorio.prueba.dinamica('3102').includes('Edificaciones'));
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

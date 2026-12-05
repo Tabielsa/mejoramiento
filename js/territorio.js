@@ -70,8 +70,26 @@ Zen.territorio = (() => {
 
   // Dinámica del suelo con Dynamic World: describe el barrio, no entra en el índice.
   // Umbrales de lectura (estimación de Zenobia): 10 puntos de construido nuevo dentro o en el anillo.
+  // Edificaciones con Open Buildings: cuántas hay, de qué tamaño y cómo cambiaron 2016-2023.
+  // Lectura (estimación de Zenobia, sin validar): más de 1,3 familias por edificación sugiere hogares que comparten
+  // la casa o el lote; +15% de edificaciones o +0,5 m de altura media sugiere ampliaciones, también en altura.
+  function edificios(d, fam) {
+    if (!d || !(d.obN > 0)) return '';
+    const dato = (v, l) => `<div><b>${v}</b><span>${l}</span></div>`, T2 = DW.fuente.temporal || { a1: 2016, a2: 2023 };
+    const fpe = fam > 0 ? fam / d.obN : null, dn = d.tn1 > 0 && d.tn2 != null ? d.tn2 / d.tn1 - 1 : null, dh = d.th1 != null && d.th2 != null ? d.th2 - d.th1 : null;
+    const lect = [fpe != null && fpe > 1.3 ? `${nf1.format(fpe)} familias por edificación: probables hogares que comparten casa o lote, demanda de ampliación` : '',
+      dh != null && dh >= .5 ? 'crece en altura: probables segundas plantas' : dn != null && dn >= .15 ? 'suma edificaciones: se densifica' : ''].filter(Boolean);
+    return dato(nf.format(d.obN), `Edificaciones detectadas en 2023${fpe != null ? `, ${nf1.format(fpe)} familias por edificación` : ''}`)
+      + (d.obM2 > 0 ? dato(`${nf.format(d.obM2)} m²`, 'Superficie media de cada huella') : '')
+      + (dn != null ? dato(`${nf.format(d.tn1)} → ${nf.format(d.tn2)}`, `Edificaciones estimadas ${T2.a1} a ${T2.a2} (${dn >= 0 ? '+' : '−'}${Math.round(Math.abs(dn) * 100)}%)`) : '')
+      + (dh != null ? dato(`${nf1.format(d.th1)} → ${nf1.format(d.th2)} m`, `Altura media de lo edificado, ${T2.a1} a ${T2.a2}`) : '')
+      + (lect.length ? `<div style="grid-column:1/-1"><b style="font-size:15px">${lect.join('; ').replace(/^./, c => c.toUpperCase())}</b><span>Open Buildings detecta edificaciones, no viviendas ni hogares: una casa con dos hogares cuenta una vez. Contrastar con la recorrida y el Censo.</span></div>` : '');
+  }
+
   function dinamica(id) {
-    const d = DW && DW.porId[id]; if (!d || d.c1 == null || d.c2 == null) return '';
+    const d = DW && DW.porId[id], b = bs.find(x => x.id === id);
+    const ed = edificios(d, b && b.familias);
+    if (!d || d.c1 == null || d.c2 == null) return ed;
     const pts = x => (x >= 0 ? '+' : '−') + Math.round(Math.abs(x) * 100) + ' pts', dc = d.c2 - d.c1, dr = d.rc2 != null && d.rc1 != null ? d.rc2 - d.rc1 : null;
     const lect = dc >= .1 ? 'Se consolida: más superficie construida dentro del barrio, señal de autoconstrucción y de demanda de mejoras'
       : dr != null && dr >= .1 ? 'Se expande hacia afuera: el crecimiento está en el borde, más cerca de una agenda de suelo que de mejoramiento'
@@ -80,7 +98,8 @@ Zen.territorio = (() => {
     return dato(`${pct(d.c1)} → ${pct(d.c2)}`, `Suelo construido dentro del barrio, ${esc(DW.fuente.p1)} a ${esc(DW.fuente.p2)} (${pts(dc)})`)
       + (dr != null ? dato(`${pct(d.rc1)} → ${pct(d.rc2)}`, `Construido en un anillo de ${DW.fuente.anillo} m alrededor (${pts(dr)})`) : '')
       + (d.a2 != null ? dato(pct(d.a2), `Superficie con árboles, ${esc(DW.fuente.p2)}`) : '')
-      + `<div style="grid-column:1/-1"><b style="font-size:15px">${lect}</b><span>Lectura satelital a 10 m de Dynamic World. No distingue casas ni techos: orienta la recorrida, no la reemplaza.</span></div>`;
+      + `<div style="grid-column:1/-1"><b style="font-size:15px">${lect}</b><span>Lectura satelital a 10 m de Dynamic World. No distingue casas ni techos: orienta la recorrida, no la reemplaza.</span></div>`
+      + ed;
   }
 
   function capas() {
@@ -92,7 +111,7 @@ Zen.territorio = (() => {
       const extra = c.id === 'distCorralon' && todos.length ? `Hay ${nf.format(puntos().length)} puntos de OpenStreetMap cargados${barrios.length ? '' : '; la distancia se calcula cuando estén los barrios'}.` : '';
       return `<div class="capa"><b>${c.l}</b><span>${c.d}.</span><small>${n ? `Con dato en ${nf.format(n)} de ${nf.format(bs.length)} barrios.` : 'Sin datos en los barrios todavía.'} ${extra} Fuente: ${c.f}.</small></div>`;
     }).join('')
-      + `<div class="capa"><b>Dinámica del suelo (no entra en el índice)</b><span>Cuánto suelo construido, desnudo y con árboles hay en el barrio y alrededor, en dos períodos, para ver si se consolida o se expande.</span><small>${DW ? `Con dato en ${nf.format(bs.filter(b => DW.porId[b.id]).length)} de ${nf.format(bs.length)} barrios, ${esc(DW.fuente.p1)} contra ${esc(DW.fuente.p2)}.` : 'Sin datos todavía: se genera con tools/dinamica_gee.py en Google Earth Engine.'} Fuente: Dynamic World V1, Google y World Resources Institute.</small></div>`;
+      + `<div class="capa"><b>Dinámica del suelo y edificaciones (no entra en el índice)</b><span>Cuánto suelo construido, desnudo y con árboles hay en el barrio y alrededor, cuántas edificaciones hay, cuántas familias por edificación y si crece en cantidad o en altura.</span><small>${DW ? `Con dato en ${nf.format(bs.filter(b => DW.porId[b.id]).length)} de ${nf.format(bs.length)} barrios, ${esc(DW.fuente.p1)} contra ${esc(DW.fuente.p2)}.` : 'Sin datos todavía: se genera con tools/dinamica_gee.py en Google Earth Engine.'} Fuentes: Dynamic World V1 (Google y World Resources Institute) y Open Buildings V3 y 2.5D Temporal (Google Research).</small></div>`;
   }
 
   function capaCorralones() {
@@ -195,5 +214,6 @@ Zen.territorio = (() => {
     }
   }
 
-  return { init, render: () => render(false) };
+  // prueba: la ficha de dinámica y edificaciones de un barrio, para tests/check.js (sin DOM).
+  return { init, render: () => render(false), prueba: { dinamica: id => dinamica(id) } };
 })();
