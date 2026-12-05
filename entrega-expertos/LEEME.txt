@@ -1,5 +1,5 @@
 Motor de mejoramiento habitacional - entregable para testear
-Armado el 3 dic 2026 con la segunda ronda de ajustes de la prueba (commit 8a8a0da).
+Armado el 5 dic 2026 con la tercera ronda de ajustes de la prueba (commit 17739bf).
 
 Qué hay
 - mejoramiento.zip   la app completa: index.html, css/, js/ e img/. No lleva tests, tools ni datos fuente.
