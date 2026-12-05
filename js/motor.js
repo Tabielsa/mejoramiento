@@ -43,7 +43,7 @@ Zen.motor = (() => {
     $('copy').addEventListener('click', copy);
     $('inputs').addEventListener('change', e => {
       const k = { 'c-toma': 'toma', 'c-anios': 'anios' }[e.target.id]; if (!k) return;
-      const v = parseFloat(e.target.value); if (!(v > 0)) return;
+      const v = parseFloat(e.target.value); if (!(v > 0)) { fill(); render(); return; }
       p[k] = k === 'toma' ? Math.min(100, v) : Math.min(10, Math.round(v));
       if (p.cartera && p.cartera.stock) p.N = porAnio(p.cartera.stock);
       fill(); render();
@@ -113,7 +113,7 @@ Zen.motor = (() => {
   function escala(R) {
     const hn = $('headNote'), c = p.cartera, ligada = c && c.stock && p.N === porAnio(c.stock);
     hn.hidden = !ligada;
-    if (ligada) hn.innerHTML = `Son ${nf.format(p.N)} créditos por año de ${nf.format(c.stock)} familias en ${esc(c.nombre)}, con ${p.toma}% de toma en ${p.anios} años. `
+    if (ligada) hn.innerHTML = `Son ${nf.format(p.N)} créditos por año de ${nf.format(c.stock)} familias en ${esc(c.nombre)}, con ${p.toma}% de toma en ${p.anios} ${p.anios === 1 ? 'año' : 'años'}. `
       + (!R.be ? 'Con estos supuestos ningún volumen cubre la estructura central.' : R.be <= R.N ? 'Cubre la estructura central.'
         : `No alcanza para la estructura central, que pide ${nf.format(R.be)} por año: ${c.desde === 'terr' ? '<a href="#territorio">sumá barrios desde el territorio</a>' : 'sumá barrios o bajá la estructura'}.`);
     const el = document.querySelector('#inputs .escala'); if (!el) return;
@@ -128,13 +128,13 @@ Zen.motor = (() => {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     tkBox(); sueloBox(); terrBox(); if (Zen.app.resumir) Zen.app.resumir('inputs');
     const R = port(p), ok = R.res >= 0; last = R; escala(R);
-    $('headline').textContent = `Con ${nf.format(R.N)} familias por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
+    $('headline').textContent = `Con ${nf.format(R.N)} créditos por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;
     $('kpis').innerHTML = k(mon(R.perLoan), 'Resultado por crédito' + (p.sub ? ', con aporte no reembolsable' : ''), R.perLoan >= 0 ? 'pos' : 'neg', true)
       + k(pct(R.recup), 'Recupero de cuotas, comparable con el de un instituto', R.recup >= .85 ? 'pos' : 'neg')
       + k(pct(R.oss), 'Autosuficiencia: ingresos sobre costos', R.oss >= 1 ? 'pos' : 'neg')
       + k(mon(R.pay1), `Cuota del primer mes, ${pct(R.ratio)} del ingreso`, R.ratio > p.tope / 100 ? 'neg' : '')
-      + k(R.be ? nf.format(R.be) : 'No llega', 'Familias por año para cubrir la estructura', R.be && R.be <= R.N ? 'pos' : 'neg');
+      + k(R.be ? nf.format(R.be) : 'No llega', 'Créditos por año para cubrir la estructura', R.be && R.be <= R.N ? 'pos' : 'neg');
 
     // Cascada por crédito
     const tot = R.sched + R.fee;
@@ -209,7 +209,7 @@ Zen.motor = (() => {
 
     // Matriz de estrés
     const pds = [4, 8, 12, 18, 26, 36], inf = [15, 22, 35, 60, 120, 200];
-    $('gridSub').textContent = `Con ajuste ${IDX[p.idx]}, ${nf.format(p.N)} familias por año y el resto de los supuestos de la izquierda.`;
+    $('gridSub').textContent = `Con ajuste ${IDX[p.idx]}, ${nf.format(p.N)} créditos por año y el resto de los supuestos de la izquierda.`;
     $('gridNote').textContent = `Resultado por crédito en ${p.cur === 'ARS' ? 'miles de pesos' : 'dólares'}, ya descontados técnicos y estructura central. El recuadro marca el escenario actual.`;
     const near = (arr, x) => arr.reduce((a, v, i) => Math.abs(v - x) < Math.abs(arr[a] - x) ? i : a, 0), ci = near(inf, p.infl), cr = near(pds, p.pd);
     $('gh').innerHTML = `<tr><th>Mora base ↓ / inflación →</th>${inf.map(v => `<th>${v}%</th>`).join('')}</tr>`;
@@ -228,7 +228,7 @@ Zen.motor = (() => {
   async function copy() {
     const R = last; if (!R) return;
     const t = `Línea de mejoramiento habitacional (Zenobia Studio)
-Familias por año: ${nf.format(R.N)}${p.cartera && p.cartera.stock && p.N === porAnio(p.cartera.stock) ? ` (cartera de ${nf.format(p.cartera.stock)} familias en ${p.cartera.nombre}, con ${p.toma}% de toma en ${p.anios} años)` : ''}
+Créditos por año: ${nf.format(R.N)}${p.cartera && p.cartera.stock && p.N === porAnio(p.cartera.stock) ? ` (cartera de ${nf.format(p.cartera.stock)} familias en ${p.cartera.nombre}, con ${p.toma}% de toma en ${p.anios} años)` : ''}
 Crédito promedio: ${mon(R.P)} a ${p.plazo} meses, tasa real ${p.tasa.toLocaleString('es-AR')}% mensual, ajuste ${IDX[p.idx]}
 Cuota inicial: ${mon(R.pay1)} (${pct(R.ratio)} del ingreso; tope ${p.tope}%)
 Mora efectiva: ${pct(R.pd, 1)} anual

@@ -35,7 +35,7 @@ Zen.datos = {
       { id: 'sen', l: 'Tramo senior', g: 'fon', v: 6, s: .5, u: '% real anual, el resto de la cartera' },
       { id: 'sub', l: 'Aporte no reembolsable', g: 'fon', v: 0, s: 5000, u: 'por año', m: 1 },
       { id: 'hor', l: 'Horizonte del fondo', g: 'fon', v: 10, s: 1, u: 'años' },
-      { id: 'N', l: 'Familias', g: 'ope', v: 600, s: 50, u: 'por año' },
+      { id: 'N', l: 'Créditos', g: 'ope', v: 600, s: 50, u: 'por año, una familia cada uno' },
       { id: 'fijo', l: 'Estructura central', g: 'ope', v: 90000, s: 5000, u: 'por año', m: 1 },
       { id: 'otec', l: 'Obras por técnico', g: 'ope', v: 60, s: 5, u: 'por año' },
       { id: 'stec', l: 'Costo de un técnico', g: 'ope', v: 9000, s: 500, u: 'por año', m: 1 },

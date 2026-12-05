@@ -60,7 +60,7 @@ Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para q
 ## Modelo (resumen)
 
 - **Crédito** (`unit`): cuota francesa en términos reales sobre obra × (1 + honorarios). Hay tres ajustes: UVA (la cuota real es constante), CVS (la cuota sigue a los salarios con rezago) y pesos fijos (la cuota se licúa con la inflación realizada frente a la pactada). El ingreso real cae en promedio por el rezago de ajuste de L meses. La mora anual es la base más `elas` puntos por cada punto de cuota/ingreso sobre el tope, y baja `opRed`% si cobra un operador. Al caer en mora se recupera `rec` (o `opRec`) del saldo; si hay seguro, `segCob` de los casos se cobra completo.
-- **Línea** (`port`): estructura fija + técnicos (uno cada `otec` obras), estructura de capital propuesta (tramo filantrópico `fil` 20% y público `pub` 10%, subordinados, con sus costos; senior por el resto), punto de equilibrio en familias por año y fondo revolvente (lo que vuelve por peso prestado, en ciclos de `plazo` meses).
+- **Línea** (`port`): estructura fija + técnicos (uno cada `otec` obras), estructura de capital propuesta (tramo filantrópico `fil` 20% y público `pub` 10%, subordinados, con sus costos; senior por el resto), punto de equilibrio en créditos por año y fondo revolvente (lo que vuelve por peso prestado, en ciclos de `plazo` meses).
 - **Cascada** (`cascada`): el margen de la línea absorbe la mora primero; los tramos solo cubren el **déficit** de un ciclo (`−res × plazo/12`). El déficit bruto (antes de recuperos) se reparte según `orden` (`prorata` 2:1 por tamaño, `fil` primero o `pub` primero, y después el senior); lo que se recupera reestructurando vuelve según `prio` (`prorata`, `sen` primero o `pub` primero). Neto = bruto − recuperado. El contrato todavía no define orden ni prioridad, por eso son opciones.
 - **Umbrales** (`umbral`): bisección sobre la mora base. La vista calcula desde qué mora la línea consume capital y desde cuál pierde el senior. Con los supuestos actuales: 14,1% y 19,4% con recupero proporcional, o 28,4% si lo recuperado repone primero al senior. Esto alimenta el tablero de control.
 - **Suelo** (`suelo`): caja mensual del regularizador en USD. Antes de homologar paga gestión judicial y mensura; al homologar, el anticipo al propietario. Después cobra las cuotas, pasa al propietario su parte y paga el equipo social; al final, la escrituración. La mora del lote reasigna una parte de los lotes a otra familia que sigue pagando. Devuelve el capital necesario (punto más bajo de la caja), el mes de recuperación, la TIR anual y las familias al día en el mes 24.
@@ -73,7 +73,7 @@ Son scripts clásicos que cuelgan de `window.Zen`, sin módulos ni build, para q
 - Paleta de los motores: pizarra `#2E3E46` protagonista, oliva `#5A6B49`, arena `#EDE8DF`, terracota `#9a5a3a`. Tipografía única: Montserrat.
 - Sin puntos separadores en la interfaz; la información se separa con planos llenos, no con líneas divisorias.
 - Nada que parezca generado por IA: sin gradientes violetas, sin emojis, sin etiquetas en mayúsculas espaciadas.
-- Los títulos dicen el hallazgo ("Con 600 familias por año, la línea deja…"), no el tema.
+- Los títulos dicen el hallazgo ("Con 600 créditos por año, la línea deja…"; el motor habla de créditos por año, una familia cada uno), no el tema.
 - Probar en 390 px de ancho: nada debe desbordar horizontalmente.
 
 ## Fuentes de los supuestos (nov 2026)
