@@ -206,7 +206,7 @@ ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[
   const os = require('os'), cp = require('child_process');
   const real = path.join(__dirname, '..', 'js', 'territorio-dinamica.js'), antes = fs.readFileSync(real, 'utf8');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'zen-dw-')), csv = path.join(tmp, 'prueba.csv'), out = path.join(tmp, 'salida.js');
-  fs.writeFileSync(csv, 'id,c1,c2,s1,s2,a1,a2,obs1,obs2,rc1,rc2,rs1,rs2\r\n"3100",0.41234,0.55,0.2,0.1,0.05,0.04,30,28,0.1,0.12,0.5,0.45\r\n3102,,0.3,,,,,,,,,,\r\n');
+  fs.writeFileSync(csv, 'id,c1,c2,s1,s2,a1,a2,obs1,obs2,rc1,rc2,rs1,rs2,ob_n,ob_m2,tn1,tn2,th1,th2,ha\r\n"3100",0.41234,0.55,0.2,0.1,0.05,0.04,30,28,0.1,0.12,0.5,0.45,44,72.4,35,42,3.1,3.4,2.5\r\n3102,,0.3,,,,,,,,,,,,,,,,,\r\n');
   cp.execFileSync(process.execPath, [path.join(__dirname, '..', 'tools', 'dinamica.js'), csv, '--salida', out, '--p1', 'verano 2019', '--p2', 'verano 2025']);
   const c2 = { console }; c2.window = c2; vm.createContext(c2); vm.runInContext(fs.readFileSync(out, 'utf8'), c2);
   const dw = c2.Zen.territorioDinamica;
@@ -214,6 +214,8 @@ ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[
   ok('dinámica: un valor vacío queda como null, no como 0', dw.porId['3102'].c1 === null && dw.porId['3102'].c2 === .3);
   ok('dinámica: guarda fuente, períodos y anillo', /Dynamic World/.test(dw.fuente.nombre) && dw.fuente.p1 === 'verano 2019' && dw.fuente.anillo === 250);
   ok('dinámica: el archivo de la app no cambia', fs.readFileSync(real, 'utf8') === antes);
+  ok('edificaciones: convierte huellas, superficie y serie temporal', dw.porId['3100'].obN === 44 && dw.porId['3100'].obM2 === 72.4 && dw.porId['3100'].tn2 === 42 && dw.porId['3100'].th1 === 3.1 && dw.porId['3102'].obN === null);
+  ok('edificaciones: guarda las fuentes de Open Buildings', /Open Buildings V3/.test(dw.fuente.ob) && dw.fuente.temporal.a1 === 2016 && dw.fuente.temporal.a2 === 2023);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
