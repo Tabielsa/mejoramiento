@@ -201,6 +201,24 @@ ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[
   ok('cartera: un barrio chico da al menos un crédito por año', T.porAnio(1) === 1);
 }
 
+// Palancas: cuánto tiene que cambiar cada supuesto, solo, para que la línea quede en cero (en pesos, al tipo de cambio inicial)
+{
+  const c5 = { console, localStorage: { getItem: () => null, setItem() {} } }; c5.window = c5; vm.createContext(c5);
+  for (const f of ['js/datos.js', 'js/modelo.js', 'js/motor.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), c5);
+  const T = c5.Zen.motor.prueba, M5 = c5.Zen.modelo, Fa = c5.Zen.datos.familias, ars = (v, P) => Math.round(v * P.tc), d1 = x => Math.round(x * 10) / 10;
+  let P = T.preset(), L = T.palancas();
+  ok(`palancas, escenario inicial: deja margen; mínimo 349 créditos (${L.be})`, !L.pierde && L.be === 349);
+  ok(`palancas, escenario inicial: obra mínima con honorarios $ 2.210.126 (${ars(L.obraHon, P)})`, ars(L.obraHon, P) === 2210126);
+  ok(`palancas, escenario inicial: tasa mínima 1,4% (${L.ta && L.ta.toFixed(3)})`, d1(L.ta) === 1.4);
+  const t = M5.ticketCartera(Fa.R, Object.fromEntries(Fa.R.map(r => [r.id, r.mix])), Fa.P0);
+  P.mat = t.matUSD; P.mo = t.moUSD; P.hon = t.hon; L = T.palancas();
+  ok(`palancas con el ticket de la mezcla: pierde y pide 932 créditos (${L.be})`, L.pierde && L.be === 932);
+  ok(`palancas con el ticket de la mezcla: 100 obras por técnico y tasa 2,1% (${L.otec}, ${L.ta && L.ta.toFixed(3)})`, L.otec === 100 && d1(L.ta) === 2.1);
+  ok(`palancas con el ticket de la mezcla: aporte de $ 82.703 por crédito (${ars(L.aporte, P)})`, ars(L.aporte, P) === 82703);
+  T.preset('Tasa social'); L = T.palancas();
+  ok('palancas con "Tasa social": ningún volumen cierra (No llega)', L.pierde && L.be === null);
+}
+
 // Dinámica del suelo: tools/dinamica.js con un CSV de prueba en una carpeta temporal (no toca js/)
 {
   const os = require('os'), cp = require('child_process');

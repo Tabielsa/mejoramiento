@@ -124,6 +124,44 @@ Zen.motor = (() => {
       : `No alcanza para cubrir la estructura central: pide ${nf.format(R.be)} créditos por año, unas ${nf.format(Math.ceil(R.be / Math.max(1, n)))} carteras como esta. ${p.cartera.desde === 'terr' ? 'Desde el territorio podés llevar los primeros barrios del departamento.' : 'Sumá barrios o bajá la estructura central.'}`;
   }
 
+  // Palancas: cuánto tendría que cambiar cada supuesto, solo, para que la línea quede en cero.
+  // Búsqueda por bisección sobre el resultado anual; si en el rango no cambia de signo, se informa que no alcanza.
+  function cero(k, lo, hi, set) {
+    // Barrido primero: algunas palancas no son monótonas (una obra más cara sube la cuota y, sobre el tope, la mora).
+    const r = v => port({ ...p, ...set(v) }).res, s0 = Math.sign(r(lo)), paso = (hi - lo) / 40;
+    let a = lo, b = null;
+    for (let v = lo + paso; v <= hi + 1e-9; v += paso) { if (Math.sign(r(v)) !== s0) { b = v; break; } a = v; }
+    if (b == null) return null;
+    for (let i = 0; i < 40; i++) { const m = (a + b) / 2; Math.sign(r(m)) === s0 ? a = m : b = m; }
+    return (a + b) / 2;
+  }
+  // El cálculo va aparte del pintado para poder probarlo sin DOM (tests/check.js, vía prueba.palancas).
+  function calcPal(R) {
+    const pierde = R.res < 0, obra = p.mat + p.mo;
+    const tk = cero('obra', pierde ? 1 : .2, pierde ? 4 : 1, s => ({ mat: p.mat * s, mo: p.mo * s }));
+    const ta = cero('tasa', pierde ? p.tasa : 0, pierde ? 5 : p.tasa, v => ({ tasa: v }));
+    const ot = cero('otec', pierde ? p.otec : 5, pierde ? 400 : p.otec, v => ({ otec: v }));
+    return { pierde, obra, tk, ta, ot, be: R.be, obraHon: tk ? obra * tk * (1 + p.hon / 100) : null, otec: ot ? Math.ceil(ot) : null, aporte: pierde ? -R.res / R.N : 0 };
+  }
+  function palancas(R) {
+    const { pierde, obra, tk, ta, ot } = calcPal(R), usdK = v => mon(v);
+    const pal = (v, l, d) => `<div><b>${v}</b><span>${l}</span>${d ? `<small>${d}</small>` : ''}</div>`;
+    $('palTitle').textContent = pierde ? '¿Qué hace falta para que cierre?' : '¿Cuánto margen tiene?';
+    $('palSub').textContent = pierde ? 'Cada palanca por separado, con el resto de los supuestos como están.' : 'Hasta dónde puede bajar cada supuesto, solo, antes de que la línea pierda.';
+    $('pal').innerHTML = (pierde
+      ? pal(R.be ? nf.format(R.be) : 'No llega', 'Créditos por año', `hoy ${nf.format(R.N)}`)
+        + pal(tk ? usdK(obra * tk * (1 + p.hon / 100)) : 'No alcanza', 'Obra por familia, con honorarios', `hoy ${usdK(obra * (1 + p.hon / 100))}`)
+        + pal(ta ? pct(ta / 100, 1) : 'Más de 5%', 'Tasa real mensual', `hoy ${pct(p.tasa / 100, 1)}`)
+        + pal(ot ? nf.format(Math.ceil(ot)) : 'Más de 400', 'Obras por técnico al año', `hoy ${nf.format(p.otec)}`)
+        + pal(mon(-R.res / R.N), 'Aporte por crédito para asistencia técnica', `${mon(-R.res)} por año`)
+      : pal(R.be ? nf.format(R.be) : '—', 'Créditos por año como mínimo', `hoy ${nf.format(R.N)}`)
+        + pal(tk ? usdK(obra * tk * (1 + p.hon / 100)) : 'Cualquiera', 'Obra mínima por familia, con honorarios', `hoy ${usdK(obra * (1 + p.hon / 100))}`)
+        + pal(ta ? pct(ta / 100, 1) : 'Cualquiera', 'Tasa real mensual mínima', `hoy ${pct(p.tasa / 100, 1)}`)
+        + pal(ot ? nf.format(Math.ceil(ot)) : 'Cualquiera', 'Obras por técnico al año, mínimo', `hoy ${nf.format(p.otec)}`));
+    const fijoCred = R.fixedYr / R.N;
+    $('palNote').textContent = `Los costos fijos por crédito (evaluación, cobranza, técnicos y estructura) son ${mon(fijoCred + (R.opc || 0) + (R.varc || 0))}: pesan más cuanto más chica es la obra. Por eso juntar dos mejoras en un mismo crédito ayuda más que bajar la tasa. El aporte por crédito es una forma de que el sector público ponga plata pagando la asistencia técnica, sin subsidiar la tasa.`;
+  }
+
   function render() {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     tkBox(); sueloBox(); terrBox(); if (Zen.app.resumir) Zen.app.resumir('inputs');
@@ -146,6 +184,7 @@ Zen.motor = (() => {
     });
     rows += `<div class="row tot"><span>Le queda a la línea</span><div class="track"><div class="bar" style="left:0;width:${Math.min(100, Math.abs(run) / tot * 100)}%;background:${run >= 0 ? 'var(--ol)' : 'var(--te)'}"></div></div><span class="v">${mon(run)}</span></div>`;
     $('wf').innerHTML = rows;
+    palancas(R);
     $('wfTitle').textContent = `Cada crédito de ${mon(R.P)} ${run >= 0 ? 'deja' : 'cuesta'} ${mon(Math.abs(run))}`;
 
     // Termómetro de mora
@@ -243,5 +282,5 @@ Supuestos ilustrativos, no calibrados con cartera real.`;
     try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Copiado.'; } catch (e) { $('copyMsg').textContent = 'El navegador no permitió copiar.'; }
   }
 
-  return { init, render, prueba: { porAnio: s => porAnio(s), vincular: (d, s, n) => vincular(d, s, n), vinculada: (d, s) => !!vinculada(d, s), p: () => p } };
+  return { init, render, prueba: { palancas: () => calcPal(port(p)), preset: k => { p = { ...DEF, ...(k ? PRE[k] : {}) }; return p; }, porAnio: s => porAnio(s), vincular: (d, s, n) => vincular(d, s, n), vinculada: (d, s) => !!vinculada(d, s), p: () => p } };
 })();
