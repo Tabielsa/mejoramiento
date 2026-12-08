@@ -4,8 +4,12 @@ window.Zen = window.Zen || {};
 Zen.motor = (() => {
   const { G, F, IDX, ORDEN, PRIO, REFS, PRE, extra } = Zen.datos.motor, M = Zen.modelo;
   // toma y anios: con qué parte de las familias de un barrio se coloca un crédito y en cuántos años (estimación de Zenobia, editable).
-  const DEF = { ...Object.fromEntries(F.map(f => [f.id, f.v])), ...extra, toma: 35, anios: 3, cartera: null };
-  const KEY = 'zen-motor';
+  // La obra inicial sale del catálogo de Familias: el ticket promedio de la mezcla típica, con imprevistos.
+  // Así el motor y el catálogo parten del mismo costo; si cambian los precios del catálogo, cambia el escenario inicial.
+  const CAT = (() => { try { const { R, P0 } = Zen.datos.familias, t = M.ticketCartera(R, Object.fromEntries(R.map(r => [r.id, r.mix])), P0); return { mat: Math.round(t.matUSD), mo: Math.round(t.moUSD), hon: t.hon }; } catch (e) { return {}; } })();
+  const DEF = { ...Object.fromEntries(F.map(f => [f.id, f.v])), ...extra, ...CAT, toma: 35, anios: 3, cartera: null };
+  // zen-motor-2 desde la obra del catálogo (8 dic 2026): un estado guardado con la obra vieja pisaría el escenario inicial nuevo.
+  const KEY = 'zen-motor-2';
   let p = { ...DEF }, last = null;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) p = { ...DEF, ...s }; } catch (e) {}
 
@@ -112,6 +116,13 @@ Zen.motor = (() => {
   // Aviso de escala: un barrio solo rara vez cubre la estructura central de la línea.
   function escala(R) {
     const hn = $('headNote'), c = p.cartera, ligada = c && c.stock && p.N === porAnio(c.stock);
+    if (!ligada && R.res < 0) {
+      const P = calcPal(R), sep = [P.be ? `${nf.format(P.be)} créditos por año` : '', P.obraHon ? `una obra de ${mon(P.obraHon)} por familia` : '', P.ta ? `una tasa real de ${pct(P.ta / 100, 1)} mensual` : '', `un aporte público de ${mon(P.aporte)} por crédito`].filter(Boolean);
+      hn.hidden = false;
+      const lista = sep.length > 1 ? `una de estas: ${sep.slice(0, -1).join(', ')} o ${sep[sep.length - 1]}` : sep[0];
+      hn.innerHTML = `Con la obra típica del catálogo, para que cierre hace falta ${lista}.${p.sub > 0 ? '' : ' Probá el escenario “Con asistencia técnica pública”.'}`;
+      return;
+    }
     hn.hidden = !ligada;
     if (ligada) hn.innerHTML = `Son ${nf.format(p.N)} créditos por año de ${nf.format(c.stock)} familias en ${esc(c.nombre)}, con ${p.toma}% de toma en ${p.anios} ${p.anios === 1 ? 'año' : 'años'}. `
       + (!R.be ? 'Con estos supuestos ningún volumen cubre la estructura central.' : R.be <= R.N ? 'Cubre la estructura central.'
@@ -154,7 +165,7 @@ Zen.motor = (() => {
         + pal(ta ? pct(ta / 100, 1) : 'Más de 5%', 'Tasa real mensual', `hoy ${pct(p.tasa / 100, 1)}`)
         + pal(ot ? nf.format(Math.ceil(ot)) : 'Más de 400', 'Obras por técnico al año', `hoy ${nf.format(p.otec)}`)
         + pal(mon(-R.res / R.N), 'Aporte por crédito para asistencia técnica', `${mon(-R.res)} por año`)
-      : pal(R.be ? nf.format(R.be) : '—', 'Créditos por año como mínimo', `hoy ${nf.format(R.N)}`)
+      : pal(R.be && p.sub < p.fijo ? nf.format(R.be) : 'Cualquiera', 'Créditos por año como mínimo', `hoy ${nf.format(R.N)}`)
         + pal(tk ? usdK(obra * tk * (1 + p.hon / 100)) : 'Cualquiera', 'Obra mínima por familia, con honorarios', `hoy ${usdK(obra * (1 + p.hon / 100))}`)
         + pal(ta ? pct(ta / 100, 1) : 'Cualquiera', 'Tasa real mensual mínima', `hoy ${pct(p.tasa / 100, 1)}`)
         + pal(ot ? nf.format(Math.ceil(ot)) : 'Cualquiera', 'Obras por técnico al año, mínimo', `hoy ${nf.format(p.otec)}`));
@@ -168,7 +179,8 @@ Zen.motor = (() => {
     const R = port(p), ok = R.res >= 0; last = R; escala(R);
     $('headline').textContent = `Con ${nf.format(R.N)} créditos por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;
-    $('kpis').innerHTML = k(mon(R.perLoan), 'Resultado por crédito' + (p.sub ? ', con aporte no reembolsable' : ''), R.perLoan >= 0 ? 'pos' : 'neg', true)
+    const porCred = R.perLoan + p.sub / R.N;   // con el aporte público, si hay; sin aporte es perLoan
+    $('kpis').innerHTML = k(mon(porCred), 'Resultado por crédito' + (p.sub ? ', con aporte no reembolsable' : ''), porCred >= 0 ? 'pos' : 'neg', true)
       + k(pct(R.recup), 'Recupero de cuotas, comparable con el de un instituto', R.recup >= .85 ? 'pos' : 'neg')
       + k(pct(R.oss), 'Autosuficiencia: ingresos sobre costos', R.oss >= 1 ? 'pos' : 'neg')
       + k(mon(R.pay1), `Cuota del primer mes, ${pct(R.ratio)} del ingreso`, R.ratio > p.tope / 100 ? 'neg' : '')
@@ -182,6 +194,7 @@ Zen.motor = (() => {
       const left = Math.max(0, run - c) / tot * 100, wd = Math.max(0, Math.min(run, c)) / tot * 100;
       rows += `<div class="row"><span>${l}</span><div class="track"><div class="bar" style="left:${left}%;width:${wd}%;background:var(--te)"></div></div><span class="v">−${nf.format(Math.round(c * K()))}</span></div>`; run -= c;
     });
+    if (p.sub > 0) { const a = p.sub / R.N; rows += `<div class="row"><span>Aporte público por crédito</span><div class="track"><div class="bar" style="left:${Math.max(0, run) / tot * 100}%;width:${Math.min(100, a / tot * 100)}%;background:var(--ol)"></div></div><span class="v">+${nf.format(Math.round(a * K()))}</span></div>`; run += a; }
     rows += `<div class="row tot"><span>Le queda a la línea</span><div class="track"><div class="bar" style="left:0;width:${Math.min(100, Math.abs(run) / tot * 100)}%;background:${run >= 0 ? 'var(--ol)' : 'var(--te)'}"></div></div><span class="v">${mon(run)}</span></div>`;
     $('wf').innerHTML = rows;
     palancas(R);
@@ -252,12 +265,12 @@ Zen.motor = (() => {
     $('gridNote').textContent = `Resultado por crédito en ${p.cur === 'ARS' ? 'miles de pesos' : 'dólares'}, ya descontados técnicos y estructura central. El recuadro marca el escenario actual.`;
     const near = (arr, x) => arr.reduce((a, v, i) => Math.abs(v - x) < Math.abs(arr[a] - x) ? i : a, 0), ci = near(inf, p.infl), cr = near(pds, p.pd);
     $('gh').innerHTML = `<tr><th>Mora base ↓ / inflación →</th>${inf.map(v => `<th>${v}%</th>`).join('')}</tr>`;
-    const vals = pds.map(d => inf.map(i => port({ ...p, pd: d, infl: i }).perLoan)), mx = Math.max(1e-9, ...vals.flat().map(Math.abs)), dv = p.cur === 'ARS' ? 1000 : 1;
+    const vals = pds.map(d => inf.map(i => { const x = port({ ...p, pd: d, infl: i }); return x.res / x.N; })), mx = Math.max(1e-9, ...vals.flat().map(Math.abs)), dv = p.cur === 'ARS' ? 1000 : 1;
     $('gb').innerHTML = vals.map((r, a) => `<tr><th scope="row">${pds[a]}%</th>${r.map((v, b) => { const s = Math.round(15 + 60 * Math.min(1, Math.abs(v) / mx)); return `<td class="${a === cr && b === ci ? 'cur' : ''}" style="background:color-mix(in srgb,${v >= 0 ? 'var(--ol)' : 'var(--te)'} ${s}%,transparent)">${nf.format(Math.round(v * K() / dv))}</td>`; }).join('')}</tr>`).join('');
     const spread = Math.max(...vals.map(r => Math.max(...r) - Math.min(...r)));
     if (spread < .02 * mx) $('gridNote').textContent += ' Con este ajuste y la cuota bajo el tope, la inflación casi no mueve el resultado: el riesgo está en la mora. Probá con pesos fijos o con un rezago de ingresos mayor.';
     // Título con la respuesta: desde qué mora base la línea pierde, hoy y con el doble de inflación.
-    const corte = infl => M.umbral({ ...p, infl }, q => port(q).perLoan < 0), fm = u => u == null ? 'más del 95%' : u === 0 ? 'cualquier mora' : pct(u / 100);
+    const corte = infl => M.umbral({ ...p, infl }, q => port(q).res < 0), fm = u => u == null ? 'más del 95%' : u === 0 ? 'cualquier mora' : pct(u / 100);
     const u1 = corte(p.infl), u2 = corte(p.infl * 2), plano = u1 != null && u2 != null ? Math.abs(u1 - u2) < .5 : u1 === u2;
     $('gridTitle').textContent = u1 === 0 ? `Con estos supuestos cada crédito pierde aun sin mora`
       : plano ? `La inflación casi no cambia el resultado: cada crédito pierde desde ${fm(u1)} de mora base, con ${p.infl}% o con ${p.infl * 2}% de inflación`

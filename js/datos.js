@@ -8,8 +8,8 @@ Zen.datos = {
     G: { obra: 'La obra', fam: 'La familia', cred: 'El crédito', ctx: 'El contexto', cobr: 'La cobranza', fon: 'El fondeo', ope: 'La operación' },
     // id, etiqueta, grupo, valor por defecto (USD si m=1), paso, unidad, monetario
     F: [
-      { id: 'mat', l: 'Materiales', g: 'obra', v: 1000, s: 50, u: 'por familia', m: 1 },
-      { id: 'mo', l: 'Mano de obra', g: 'obra', v: 600, s: 50, u: 'por familia', m: 1 },
+      { id: 'mat', l: 'Materiales', g: 'obra', v: 643, s: 50, u: 'por familia', m: 1 },
+      { id: 'mo', l: 'Mano de obra', g: 'obra', v: 469, s: 50, u: 'por familia', m: 1 },
       { id: 'hon', l: 'Honorarios técnicos', g: 'obra', v: 12, s: 1, u: '% de la obra, se financian' },
       { id: 'ing', l: 'Ingreso familiar', g: 'fam', v: 450, s: 10, u: 'por mes', m: 1 },
       { id: 'tope', l: 'Tope de afectación', g: 'fam', v: 20, s: 1, u: '% del ingreso' },
@@ -61,6 +61,8 @@ Zen.datos = {
     PRE: {
       'Piloto provincial': {},
       'Escala provincial': { N: 4000, fijo: 220000 },
+      // El instituto paga la asistencia técnica: 10 técnicos para 600 obras (60 por técnico), con su capacitación.
+      'Con asistencia técnica pública': { sub: Math.ceil(600 / 60) * (9000 + 800) },
       'Tasa social': { tasa: .6 },
       'Estrés tipo 2024': { infl: 200, pact: 120, rez: 5, pd: 12 },
       'Sin capital subordinado': { fil: 0, pub: 0, sen: 10 },

@@ -5,10 +5,11 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 ## Estructura de capital propuesta (análisis del 26 nov 2026)
 - Propuesta preliminar: tramo filantrópico 20% y público 10%, subordinado total de 30%, que comparten las primeras pérdidas 2:1; senior 70%. El orden exacto de absorción y la prioridad de recupero quedan para el contrato.
 - Método: el margen financiero de la línea absorbe la mora primero; los tramos subordinados cubren solo el déficit de un ciclo de cartera.
-- Con los supuestos del motor, la línea cubre la mora con su margen hasta una mora base de 14,1%.
-- El senior empieza a perder desde una mora base de 19,4% si lo recuperado se reparte en proporción a lo perdido, de 23,9% si repone primero al público y de 28,4% si repone primero al senior.
+- Con la calibración de entonces (obra USD 1.000 + 600), la línea cubría la mora con su margen hasta una mora base de 14,1%.
+- El senior empezaba a perder desde una mora base de 19,4% si lo recuperado se reparte en proporción a lo perdido, de 23,9% si repone primero al público y de 28,4% si repone primero al senior.
+- Con la obra del catálogo (8 dic 2026, ver Calibración de la obra inicial): 3,7% para la línea; el senior pierde desde 12,8% (proporción), 13,9% (primero el público) y 18,6% (primero el senior).
 - La regla de 2:1 por tamaño hace que los dos tramos pierdan el mismo porcentaje. La prioridad de recupero pesa tanto como el orden de absorción: hay que fijar las dos juntas en el contrato.
-- Margen para sobrecosto de obra con presupuesto cerrado: 6,7% por obra. Hitos de desembolso sugeridos: 40% al inicio, 40% con obra gruesa verificada y 20% con conformidad de la familia (estimación de Zenobia, a validar).
+- Margen para sobrecosto de obra con presupuesto cerrado: 6,7% por obra con la calibración de entonces; con la obra del catálogo el escenario inicial pierde y no deja margen. Hitos de desembolso sugeridos: 40% al inicio, 40% con obra gruesa verificada y 20% con conformidad de la familia (estimación de Zenobia, a validar).
 
 ## Mora (bandas, no son mediciones idénticas)
 - Fundación Vivienda Digna, microcrédito para refacción: incobrabilidad cercana al 5% (El Cronista, sep 2023). Evalúa con informes SIISA (pagos en canales no bancarios).
@@ -103,7 +104,15 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 ## Cartera de un barrio (3 dic 2026)
 - Un barrio es un stock de familias; el motor trabaja con créditos por año. Conversión: créditos por año = familias × toma ÷ años, con un mínimo de 1.
 - Toma 35% (parte de las familias de un barrio que toma un crédito) y 3 años para colocar la cartera: **estimaciones de Zenobia, sin validar**. Se editan en el recuadro del puente, en el motor. Validar con la toma real de líneas de mejoramiento provinciales y del piloto.
-- Con esos valores: El Molino (682 familias) da 80 créditos por año, que no cubren la estructura central del escenario inicial; los 20 primeros barrios de Las Heras (3.572 familias) dan 417 y la cubren.
+- Con esos valores: El Molino (682 familias) da 80 créditos por año, que no cubren la estructura central del escenario inicial; los 20 primeros barrios de Las Heras (3.572 familias) dan 417, que la cubrían con la obra de USD 1.000 + 600 (349 por año) pero no con la obra del catálogo (930 por año, desde el 8 dic 2026).
+
+## Calibración de la obra inicial (8 dic 2026)
+- Decisión: la obra del escenario inicial del motor sale del catálogo de Familias, en vez de los USD 1.000 de materiales + 600 de mano de obra que eran una estimación suelta. `motor.js` calcula `ticketCartera` con la mezcla por defecto del catálogo y sus precios (`P0`): USD 643 de materiales y 469 de mano de obra (con imprevistos), honorarios del 12%. `datos.js` deja esos valores en `F` como referencia.
+- Por qué: el motor y el catálogo tienen que partir del mismo costo; si no, el instituto ve una línea que cierra con una obra que el catálogo no presupuesta. Si cambian los precios o la mezcla del catálogo, cambia el escenario inicial.
+- Consecuencia: con una obra más chica los costos fijos por crédito pesan más y el escenario inicial (Piloto provincial, 600 créditos por año) pierde: −$ 49.492.190 por año, −$ 82.487 por crédito; pierde desde 3,7% de mora base. Para que cierre, cada palanca sola: 930 créditos por año, una obra de $ 2.210.126 con honorarios, una tasa real de 2,1% mensual, 100 obras por técnico o un aporte de $ 82.487 por crédito.
+- Escenario nuevo "Con asistencia técnica pública": el instituto paga los técnicos, 10 para 600 obras (60 por técnico) a USD 9.000 más 800 de capacitación cada uno, USD 98.000 por año (estimación de Zenobia con los costos de técnico del motor). Da +$ 102.407.810 por año y pierde desde 17,3% de mora base; como el aporte supera la estructura central (USD 90.000), cualquier volumen cierra.
+- Otros escenarios con la obra del catálogo: Escala provincial +$ 254.278.067 (pierde desde 11,4%); Con operador y seguro +$ 19.008.372 (desde 11,2%); Tasa social no cierra con ningún volumen.
+- Los importes en pesos van al tipo de cambio inicial del motor (1.550).
 
 ## Inflación, salarios y costos
 - REM BCRA oct 2026: 2026 en 30,4%, 2027 en 21,9%, 2028 en 15,3%.
