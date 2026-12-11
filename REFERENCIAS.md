@@ -104,15 +104,27 @@ Fuentes y valores detrás de los supuestos de `js/datos.js`. Las cifras de terce
 ## Cartera de un barrio (3 dic 2026)
 - Un barrio es un stock de familias; el motor trabaja con créditos por año. Conversión: créditos por año = familias × toma ÷ años, con un mínimo de 1.
 - Toma 35% (parte de las familias de un barrio que toma un crédito) y 3 años para colocar la cartera: **estimaciones de Zenobia, sin validar**. Se editan en el recuadro del puente, en el motor. Validar con la toma real de líneas de mejoramiento provinciales y del piloto.
-- Con esos valores: El Molino (682 familias) da 80 créditos por año, que no cubren la estructura central del escenario inicial; los 20 primeros barrios de Las Heras (3.572 familias) dan 417, que la cubrían con la obra de USD 1.000 + 600 (349 por año) pero no con la obra del catálogo (930 por año, desde el 8 dic 2026).
+- Con esos valores: El Molino (682 familias) da 80 créditos por año, que no cubren la estructura central del escenario inicial; los 20 primeros barrios de Las Heras (3.572 familias) dan 417, que la cubrían con la obra de USD 1.000 + 600 (349 por año), no con la obra del catálogo a cargo de la línea (930) y sí con la asistencia técnica pública (346, desde el 11 dic 2026).
 
 ## Calibración de la obra inicial (8 dic 2026)
 - Decisión: la obra del escenario inicial del motor sale del catálogo de Familias, en vez de los USD 1.000 de materiales + 600 de mano de obra que eran una estimación suelta. `motor.js` calcula `ticketCartera` con la mezcla por defecto del catálogo y sus precios (`P0`): USD 643 de materiales y 469 de mano de obra (con imprevistos), honorarios del 12%. `datos.js` deja esos valores en `F` como referencia.
 - Por qué: el motor y el catálogo tienen que partir del mismo costo; si no, el instituto ve una línea que cierra con una obra que el catálogo no presupuesta. Si cambian los precios o la mezcla del catálogo, cambia el escenario inicial.
 - Consecuencia: con una obra más chica los costos fijos por crédito pesan más y el escenario inicial (Piloto provincial, 600 créditos por año) pierde: −$ 49.492.190 por año, −$ 82.487 por crédito; pierde desde 3,7% de mora base. Para que cierre, cada palanca sola: 930 créditos por año, una obra de $ 2.210.126 con honorarios, una tasa real de 2,1% mensual, 100 obras por técnico o un aporte de $ 82.487 por crédito.
-- Escenario nuevo "Con asistencia técnica pública": el instituto paga los técnicos, 10 para 600 obras (60 por técnico) a USD 9.000 más 800 de capacitación cada uno, USD 98.000 por año (estimación de Zenobia con los costos de técnico del motor). Da +$ 102.407.810 por año y pierde desde 17,3% de mora base; como el aporte supera la estructura central (USD 90.000), cualquier volumen cierra.
+- Escenario "Con asistencia técnica pública" (8 a 11 dic 2026, reemplazado por el diseño central de abajo): el instituto paga los técnicos, 10 para 600 obras (60 por técnico) a USD 9.000 más 800 de capacitación cada uno, USD 98.000 por año (estimación de Zenobia con los costos de técnico del motor). Da +$ 102.407.810 por año y pierde desde 17,3% de mora base; como el aporte supera la estructura central (USD 90.000), cualquier volumen cierra.
 - Otros escenarios con la obra del catálogo: Escala provincial +$ 254.278.067 (pierde desde 11,4%); Con operador y seguro +$ 19.008.372 (desde 11,2%); Tasa social no cierra con ningún volumen.
 - Los importes en pesos van al tipo de cambio inicial del motor (1.550).
+
+## Diseño central: el instituto paga la asistencia técnica (11 dic 2026)
+- Decisión de producto: el instituto paga a los técnicos que diseñan y supervisan las obras y la línea financia la obra. Es el escenario inicial del motor ("Piloto con asistencia pública"); "Asistencia a cargo de la línea" queda como comparación.
+- Por qué: con la obra del catálogo, los costos fijos por crédito hacen que una línea que paga sus técnicos no cierre (−$ 49.492.190 por año, ver la sección anterior). Pagar la asistencia técnica es un aporte que el instituto ya sabe hacer, no subsidia la tasa y no pone capital que no vuelva; la línea queda para lo que mejor hace un fondo revolvente, prestar la obra y cobrarla.
+- Cálculo: aporte = ceil(N ÷ obras por técnico) × (costo del técnico + capacitación) = 10 × (USD 9.000 + 800) = USD 98.000 por año con 600 obras y 60 por técnico ($ 151.900.000 al tipo de cambio inicial). Los costos del técnico son los del motor (estimación de Zenobia, sin validar).
+- Resultados con la obra del catálogo, en pesos al tipo de cambio inicial (1.550):
+  - Piloto con asistencia pública: +$ 102.407.810 por año; mínimo 346 créditos (el aporte crece con las obras, así que se busca recalculando); pierde desde 17,3% de mora base y el senior desde 21,5%; $ 6,8 de obra por cada $ 1 público; el mismo aporte como subsidio directo de la obra alcanzaría para 78 familias, contra 600 con la línea.
+  - Técnicos más productivos (100 obras por técnico): aporte de $ 91.140.000, $ 11,3 de obra por $ 1.
+  - Escala provincial: +$ 1.272.008.067, pierde desde 25,9%, mínimo 844.
+  - Asistencia a cargo de la línea: −$ 49.492.190, mínimo 930.
+- Referencia de mora: la card del instituto compara la mora base que aguanta la línea con el 18% de los programas provinciales del IPV Mendoza (ver Mora).
+- 100 obras por técnico es una estimación de Zenobia (catálogo cerrado, presupuesto automático y visitas ordenadas por barrio), sin validar.
 
 ## Inflación, salarios y costos
 - REM BCRA oct 2026: 2026 en 30,4%, 2027 en 21,9%, 2028 en 15,3%.

@@ -7,9 +7,10 @@ Zen.motor = (() => {
   // La obra inicial sale del catálogo de Familias: el ticket promedio de la mezcla típica, con imprevistos.
   // Así el motor y el catálogo parten del mismo costo; si cambian los precios del catálogo, cambia el escenario inicial.
   const CAT = (() => { try { const { R, P0 } = Zen.datos.familias, t = M.ticketCartera(R, Object.fromEntries(R.map(r => [r.id, r.mix])), P0); return { mat: Math.round(t.matUSD), mo: Math.round(t.moUSD), hon: t.hon }; } catch (e) { return {}; } })();
-  const DEF = { ...Object.fromEntries(F.map(f => [f.id, f.v])), ...extra, ...CAT, toma: 35, anios: 3, cartera: null };
-  // zen-motor-2 desde la obra del catálogo (8 dic 2026): un estado guardado con la obra vieja pisaría el escenario inicial nuevo.
-  const KEY = 'zen-motor-2';
+  const DEF = { ...Object.fromEntries(F.map(f => [f.id, f.v])), ...extra, ...CAT, toma: 35, anios: 3, cartera: null, at: 'pub' };
+  // Clave del estado guardado: zen-motor-2 con la obra del catálogo (8 dic 2026), zen-motor-3 con la asistencia técnica
+  // pública por defecto (11 dic 2026). Un estado viejo pisaría el escenario inicial (o sumaría dos veces el aporte de la v8).
+  const KEY = 'zen-motor-3';
   let p = { ...DEF }, last = null;
   try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) p = { ...DEF, ...s }; } catch (e) {}
 
@@ -18,7 +19,13 @@ Zen.motor = (() => {
   const K = () => p.cur === 'ARS' ? p.tc : 1, CUR = () => p.cur === 'ARS' ? '$' : 'USD';
   const mon = x => { const v = Math.round(x * K()); return (v < 0 ? '−' : '') + CUR() + ' ' + nf.format(Math.abs(v)); };
   const pct = (x, d = 0) => (x * 100).toLocaleString('es-AR', { maximumFractionDigits: d, minimumFractionDigits: d }) + '%';
-  const port = M.port;
+  // Asistencia técnica: si la paga el instituto (at = 'pub'), el costo de los técnicos sale de la línea y entra como aporte
+  // no reembolsable. Todo el motor calcula a través de este envoltorio; modelo.js no cambia.
+  const tecPub = q => q.at === 'pub' ? Math.ceil(Math.max(1, q.N) / Math.max(1, q.otec)) * (q.stec + q.ctec) : 0;
+  const port = q => M.port(q.at === 'pub' ? { ...q, sub: (q.sub || 0) + tecPub(q) } : q);
+  // Con la asistencia pública el aporte crece con las obras, así que el mínimo de créditos se busca recalculando la línea.
+  const minN = q => { const ok = n => port({ ...q, N: n }).res >= 0; if (!ok(20000)) return null; let lo = 1, hi = 20000; if (ok(lo)) return 1; while (hi - lo > 1) { const md = (lo + hi) >> 1; ok(md) ? hi = md : lo = md; } return hi; };
+  const conBe = R => { if (p.at === 'pub') R.be = minN(p); return R; };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
   function init() {
@@ -28,13 +35,14 @@ Zen.motor = (() => {
     $('inputs').innerHTML = `<div class="grp puentes" data-fijo><h3>Datos de las otras vistas</h3><div class="tk" id="tk"></div><div class="tk" id="terrBox"></div><div class="tk" id="sueloBox"></div></div><div class="grp" data-g="cur"><h3>La moneda</h3>${sel('cur', 'Mostrar en', 'los montos se convierten solos', { ARS: 'Pesos', USD: 'Dólares' })}<div class="f"><label for="i-tc">Tipo de cambio<small>pesos por dólar</small></label><input id="i-tc" type="number" step="10" min="1" inputmode="decimal"></div></div>`
       + Object.keys(G).map(g => `<div class="grp" data-g="${g}"><h3>${G[g]}</h3>`
         + F.filter(f => f.g === g).map(f => `<div class="f"><label for="i-${f.id}">${f.l}<small>${f.m ? '<span class="cu"></span> ' : ''}${f.u}</small></label><input id="i-${f.id}" type="number" min="0" inputmode="decimal"></div>`).join('')
+        + (g === 'ope' ? sel('at', 'Asistencia técnica', 'quién paga a los técnicos que diseñan y supervisan', { pub: 'La paga el instituto', linea: 'La paga la línea' }) : '')
         + (g === 'cobr' ? sel('op', 'Quién cobra', 'la línea o un operador especializado', { int: 'La línea', ext: 'Operador' }) + sel('seg', 'Seguro de saldo deudor', 'vida y desempleo, lo paga la familia', { no: 'No', si: 'Sí' }) : '')
         + (g === 'cred' ? sel('idx', 'Ajuste de la cuota', 'cómo sigue a la inflación', IDX) : '')
         + (g === 'fon' ? sel('orden', 'Absorción de pérdidas', 'entre los tramos subordinados', ORDEN) + sel('prio', 'Prioridad de recupero', 'qué tramo se repone primero', PRIO) : '')
         + '</div>').join('');
     $('inputs').addEventListener('input', e => {
       const id = e.target.id.slice(2);
-      if (['idx', 'op', 'seg', 'orden', 'prio'].includes(id)) p[id] = e.target.value;
+      if (['idx', 'op', 'seg', 'orden', 'prio', 'at'].includes(id)) p[id] = e.target.value;
       else if (id === 'cur') { p.cur = e.target.value; fill(); }
       else {
         const v = parseFloat(e.target.value); if (isNaN(v) || v < 0) return;
@@ -71,7 +79,7 @@ Zen.motor = (() => {
 
   function fill() {
     F.forEach(f => { const el = $('i-' + f.id), k = f.m ? K() : 1; el.step = f.s * k; el.value = +(p[f.id] * k).toFixed(f.m && p.cur === 'ARS' ? 0 : 2); });
-    ['idx', 'op', 'seg', 'cur', 'orden', 'prio'].forEach(k => $('i-' + k).value = p[k]); $('i-tc').value = p.tc;
+    ['idx', 'op', 'seg', 'cur', 'orden', 'prio', 'at'].forEach(k => $('i-' + k).value = p[k]); $('i-tc').value = p.tc;
     document.querySelectorAll('#v-instituto .cu').forEach(s => s.textContent = p.cur === 'ARS' ? 'Pesos' : 'USD');
   }
 
@@ -120,7 +128,7 @@ Zen.motor = (() => {
       const P = calcPal(R), sep = [P.be ? `${nf.format(P.be)} créditos por año` : '', P.obraHon ? `una obra de ${mon(P.obraHon)} por familia` : '', P.ta ? `una tasa real de ${pct(P.ta / 100, 1)} mensual` : '', `un aporte público de ${mon(P.aporte)} por crédito`].filter(Boolean);
       hn.hidden = false;
       const lista = sep.length > 1 ? `una de estas: ${sep.slice(0, -1).join(', ')} o ${sep[sep.length - 1]}` : sep[0];
-      hn.innerHTML = `Con la obra típica del catálogo, para que cierre hace falta ${lista}.${p.sub > 0 ? '' : ' Probá el escenario “Con asistencia técnica pública”.'}`;
+      hn.innerHTML = `Para que cierre hace falta ${lista}.${p.at === 'pub' ? '' : ' Probá con la asistencia técnica a cargo del instituto.'}`;
       return;
     }
     hn.hidden = !ligada;
@@ -165,7 +173,7 @@ Zen.motor = (() => {
         + pal(ta ? pct(ta / 100, 1) : 'Más de 5%', 'Tasa real mensual', `hoy ${pct(p.tasa / 100, 1)}`)
         + pal(ot ? nf.format(Math.ceil(ot)) : 'Más de 400', 'Obras por técnico al año', `hoy ${nf.format(p.otec)}`)
         + pal(mon(-R.res / R.N), 'Aporte por crédito para asistencia técnica', `${mon(-R.res)} por año`)
-      : pal(R.be && p.sub < p.fijo ? nf.format(R.be) : 'Cualquiera', 'Créditos por año como mínimo', `hoy ${nf.format(R.N)}`)
+      : pal(R.be > 1 ? nf.format(R.be) : 'Cualquiera', 'Créditos por año como mínimo', `hoy ${nf.format(R.N)}`)
         + pal(tk ? usdK(obra * tk * (1 + p.hon / 100)) : 'Cualquiera', 'Obra mínima por familia, con honorarios', `hoy ${usdK(obra * (1 + p.hon / 100))}`)
         + pal(ta ? pct(ta / 100, 1) : 'Cualquiera', 'Tasa real mensual mínima', `hoy ${pct(p.tasa / 100, 1)}`)
         + pal(ot ? nf.format(Math.ceil(ot)) : 'Cualquiera', 'Obras por técnico al año, mínimo', `hoy ${nf.format(p.otec)}`));
@@ -173,14 +181,39 @@ Zen.motor = (() => {
     $('palNote').textContent = `Los costos fijos por crédito (evaluación, cobranza, técnicos y estructura) son ${mon(fijoCred + (R.opc || 0) + (R.varc || 0))}: pesan más cuanto más chica es la obra. Por eso juntar dos mejoras en un mismo crédito ayuda más que bajar la tasa. El aporte por crédito es una forma de que el sector público ponga plata pagando la asistencia técnica, sin subsidiar la tasa.`;
   }
 
+  const nf1 = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 1 });
+  // Lo que pone el instituto: aporte, apalancamiento, comparación con el subsidio directo, productividad y colchón de mora.
+  function instituto(R) {
+    const ap = tecPub(p) + (p.sub || 0), ref = REFS.find(r => /Programas provinciales/.test(r.n)), um = M.umbral(p, q => port(q).res < 0);
+    const dato = (v, l, d) => `<div><b>${v}</b><span>${l}</span>${d ? `<small>${d}</small>` : ''}</div>`;
+    if (ap > 0) {
+      const tec = Math.ceil(Math.max(1, p.N) / Math.max(1, p.otec)), x = R.obra * R.N / ap, dir = Math.floor(ap / R.P);
+      const ap100 = p.at === 'pub' && p.otec < 100 ? Math.ceil(R.N / 100) * (p.stec + p.ctec) + (p.sub || 0) : null;
+      $('ipvTitle').textContent = `El instituto pone ${mon(ap)} por año y la línea financia ${mon(R.obra * R.N)} de obra`;
+      $('ipvSub').textContent = p.at === 'pub' ? `Paga ${nf.format(tec)} técnicos para ${nf.format(R.N)} obras${p.sub > 0 ? ', más otro aporte' : ''}; no subsidia la tasa ni pone capital que no vuelva.` : 'Un aporte no reembolsable por año, con la asistencia técnica a cargo de la línea.';
+      $('ipv').innerHTML = dato(mon(ap / R.N), 'Aporte por familia', `${mon(ap)} por año`)
+        + dato(`$ ${nf1.format(x)}`, 'De obra por cada $ 1 público')
+        + dato(nf.format(R.N), 'Familias con la línea', `con subsidio directo de la obra, el mismo aporte alcanza para ${nf.format(dir)}`)
+        + dato(um == null ? 'Más de 95%' : pct(um / 100, 1), 'Mora base que aguanta', ref ? `los programas provinciales del IPV Mendoza tienen ${ref.v}%` : '');
+      $('ipvNote').textContent = (ap100 != null ? `Con 100 obras por técnico, en lugar de ${p.otec}, el aporte baja a ${mon(ap100 / R.N)} por familia. Es la palanca que más rinde: catálogo cerrado, presupuesto automático y visitas ordenadas por barrio. ` : '')
+        + (R.res > 0 ? `Lo que sobra (${mon(R.res)} por año) queda en el fondo: es el colchón contra la mora y vuelve a prestarse.` : 'Aun con el aporte, la línea pierde: revisá volumen, mora o estructura.');
+    } else {
+      const alt = port({ ...p, at: 'pub' }), apA = tecPub({ ...p, at: 'pub' });
+      $('ipvTitle').textContent = 'Hoy el instituto no pone aporte';
+      $('ipvSub').textContent = 'Así se vería si pagara la asistencia técnica, con el resto igual.';
+      $('ipv').innerHTML = dato(mon(apA / R.N), 'Aporte por familia', `${mon(apA)} por año`) + dato(mon(alt.res), 'Resultado de la línea', `hoy ${mon(R.res)}`)
+        + dato(pct((M.umbral({ ...p, at: 'pub' }, q => port(q).res < 0) || 0) / 100, 1), 'Mora base que aguantaría', `hoy ${pct((um || 0) / 100, 1)}`);
+      $('ipvNote').textContent = 'Elegilo en La operación, Asistencia técnica.';
+    }
+  }
+
   function render() {
     try { localStorage.setItem(KEY, JSON.stringify(p)); } catch (e) {}
     tkBox(); sueloBox(); terrBox(); if (Zen.app.resumir) Zen.app.resumir('inputs');
-    const R = port(p), ok = R.res >= 0; last = R; escala(R);
-    $('headline').textContent = `Con ${nf.format(R.N)} créditos por año, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
+    const R = conBe(port(p)), ok = R.res >= 0; last = R; escala(R);
+    $('headline').textContent = `Con ${nf.format(R.N)} créditos por año${p.at === 'pub' ? ' y la asistencia técnica a cargo del instituto' : ''}, la línea ${ok ? 'deja' : 'pierde'} ${mon(Math.abs(R.res))}`;
     const k = (v, l, c = '', big = false) => `<div class="kpi${big ? ' big' : ''}"><b class="${c}">${v}</b><span>${l}</span></div>`;
-    const porCred = R.perLoan + p.sub / R.N;   // con el aporte público, si hay; sin aporte es perLoan
-    $('kpis').innerHTML = k(mon(porCred), 'Resultado por crédito' + (p.sub ? ', con aporte no reembolsable' : ''), porCred >= 0 ? 'pos' : 'neg', true)
+    $('kpis').innerHTML = k(mon(R.res / R.N), 'Resultado por crédito' + (p.sub || tecPub(p) ? ', con el aporte del instituto' : ''), R.res >= 0 ? 'pos' : 'neg', true)
       + k(pct(R.recup), 'Recupero de cuotas, comparable con el de un instituto', R.recup >= .85 ? 'pos' : 'neg')
       + k(pct(R.oss), 'Autosuficiencia: ingresos sobre costos', R.oss >= 1 ? 'pos' : 'neg')
       + k(mon(R.pay1), `Cuota del primer mes, ${pct(R.ratio)} del ingreso`, R.ratio > p.tope / 100 ? 'neg' : '')
@@ -194,10 +227,13 @@ Zen.motor = (() => {
       const left = Math.max(0, run - c) / tot * 100, wd = Math.max(0, Math.min(run, c)) / tot * 100;
       rows += `<div class="row"><span>${l}</span><div class="track"><div class="bar" style="left:${left}%;width:${wd}%;background:var(--te)"></div></div><span class="v">−${nf.format(Math.round(c * K()))}</span></div>`; run -= c;
     });
-    if (p.sub > 0) { const a = p.sub / R.N; rows += `<div class="row"><span>Aporte público por crédito</span><div class="track"><div class="bar" style="left:${Math.max(0, run) / tot * 100}%;width:${Math.min(100, a / tot * 100)}%;background:var(--ol)"></div></div><span class="v">+${nf.format(Math.round(a * K()))}</span></div>`; run += a; }
+    [['Asistencia técnica que paga el instituto', tecPub(p)], ['Otro aporte no reembolsable', p.sub]].filter(([, v]) => v > 0).forEach(([l, v]) => {
+      const a = v / R.N; rows += `<div class="row"><span>${l}</span><div class="track"><div class="bar" style="left:${Math.max(0, run) / tot * 100}%;width:${Math.min(100, a / tot * 100)}%;background:var(--ol)"></div></div><span class="v">+${nf.format(Math.round(a * K()))}</span></div>`; run += a;
+    });
     rows += `<div class="row tot"><span>Le queda a la línea</span><div class="track"><div class="bar" style="left:0;width:${Math.min(100, Math.abs(run) / tot * 100)}%;background:${run >= 0 ? 'var(--ol)' : 'var(--te)'}"></div></div><span class="v">${mon(run)}</span></div>`;
     $('wf').innerHTML = rows;
     palancas(R);
+    instituto(R);
     $('wfTitle').textContent = `Cada crédito de ${mon(R.P)} ${run >= 0 ? 'deja' : 'cuesta'} ${mon(Math.abs(run))}`;
 
     // Termómetro de mora
@@ -243,7 +279,7 @@ Zen.motor = (() => {
     $('capNote').textContent = `Con absorción en proporción al tamaño, los dos tramos subordinados pierden el mismo porcentaje: la relación 2:1 se mantiene. La prioridad de recupero pesa tanto como el orden: si lo recuperado de la mora repone primero al senior, el senior queda protegido más tiempo pero el filantrópico pierde más; si repone primero al público, el filantrópico carga casi todo. Para el contrato conviene fijar las dos cosas juntas.`;
 
     // Tablero operativo
-    const sobre = R.obra > 0 ? Math.max(0, R.perLoan / R.obra) : 0;
+    const sobre = R.obra > 0 ? Math.max(0, (R.res / R.N) / R.obra) : 0;
     $('flow').innerHTML = [['Relevamiento', 'El técnico visita y releva la vivienda'], ['Factibilidad', 'Valida la obra y la capacidad de pago'], ['Reforma presupuestada', 'Presupuesto cerrado desde el catálogo'], ['Desembolso por hitos', 'Materiales y mano de obra contra avance'], ['Asistencia técnica', 'El mismo técnico sigue la obra'], ['Cobranza digital', 'Billetera, QR y recordatorios firmados por el técnico'], ['Control', 'Costos, satisfacción y mora en un tablero']].map(([t, d]) => `<div><b>${t}</b>${d}</div>`).join('');
     const dias = (Zen.app.ticket.get() || {}).dias;
     const ctrl = [
@@ -262,7 +298,7 @@ Zen.motor = (() => {
     // Matriz de estrés
     const pds = [4, 8, 12, 18, 26, 36], inf = [15, 22, 35, 60, 120, 200];
     $('gridSub').textContent = `Con ajuste ${IDX[p.idx]}, ${nf.format(p.N)} créditos por año y el resto de los supuestos de la izquierda.`;
-    $('gridNote').textContent = `Resultado por crédito en ${p.cur === 'ARS' ? 'miles de pesos' : 'dólares'}, ya descontados técnicos y estructura central. El recuadro marca el escenario actual.`;
+    $('gridNote').textContent = `Resultado por crédito en ${p.cur === 'ARS' ? 'miles de pesos' : 'dólares'}, ya descontados técnicos y estructura central${p.at === 'pub' || p.sub > 0 ? ' y sumado el aporte del instituto' : ''}. El recuadro marca el escenario actual.`;
     const near = (arr, x) => arr.reduce((a, v, i) => Math.abs(v - x) < Math.abs(arr[a] - x) ? i : a, 0), ci = near(inf, p.infl), cr = near(pds, p.pd);
     $('gh').innerHTML = `<tr><th>Mora base ↓ / inflación →</th>${inf.map(v => `<th>${v}%</th>`).join('')}</tr>`;
     const vals = pds.map(d => inf.map(i => { const x = port({ ...p, pd: d, infl: i }); return x.res / x.N; })), mx = Math.max(1e-9, ...vals.flat().map(Math.abs)), dv = p.cur === 'ARS' ? 1000 : 1;
@@ -286,14 +322,15 @@ Cuota inicial: ${mon(R.pay1)} (${pct(R.ratio)} del ingreso; tope ${p.tope}%)
 Mora efectiva: ${pct(R.pd, 1)} anual
 Recupero de cuotas: ${pct(R.recup)}
 Inflación ${p.infl}% anual, rezago de ingresos ${p.rez} meses
+Asistencia técnica: ${p.at === 'pub' ? `a cargo del instituto, ${mon(tecPub(p))} por año (${mon(tecPub(p) / R.N)} por familia; $ ${nf1.format(R.obra * R.N / (tecPub(p) + (p.sub || 0)))} de obra por cada $ 1 público)` : 'a cargo de la línea'}
 Cobranza: ${p.op === 'ext' ? `operador con ${p.opFee}% sobre lo cobrado y ${p.opSucc}% sobre lo recuperado` : 'a cargo de la línea'}${p.seg === 'si' ? `; seguro de saldo deudor al ${p.segPrima}% mensual` : ''}
 Tramos subordinados: filantrópico ${p.fil}% y público ${p.pub}% (${mon(R.filFund + R.pubFund)}), absorción ${ORDEN[p.orden].toLowerCase()}; senior ${Math.max(0, 100 - p.fil - p.pub)}% al ${p.sen}% real
-Resultado por crédito: ${mon(R.perLoan)}
+Resultado por crédito, con aporte: ${mon(R.res / R.N)}
 Resultado anual: ${mon(R.res)}
 Fondo revolvente: cada 100 familias financian ${nf.format(Math.round(100 * R.mult))} en ${p.hor} años
 Supuestos ilustrativos, no calibrados con cartera real.`;
     try { await navigator.clipboard.writeText(t); $('copyMsg').textContent = 'Copiado.'; } catch (e) { $('copyMsg').textContent = 'El navegador no permitió copiar.'; }
   }
 
-  return { init, render, prueba: { palancas: () => calcPal(port(p)), preset: k => { p = { ...DEF, ...(k ? PRE[k] : {}) }; return p; }, porAnio: s => porAnio(s), vincular: (d, s, n) => vincular(d, s, n), vinculada: (d, s) => !!vinculada(d, s), p: () => p } };
+  return { init, render, prueba: { port: q => port(q || p), tecPub: q => tecPub(q || p), minN: q => minN(q || p), palancas: () => calcPal(conBe(port(p))), preset: k => { p = { ...DEF, ...(k ? PRE[k] : {}) }; return p; }, porAnio: s => porAnio(s), vincular: (d, s, n) => vincular(d, s, n), vinculada: (d, s) => !!vinculada(d, s), p: () => p } };
 })();

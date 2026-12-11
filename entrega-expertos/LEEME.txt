@@ -1,5 +1,5 @@
 Motor de mejoramiento habitacional - entregable para testear
-Armado el 8 dic 2026 con la obra inicial del catálogo y el escenario con asistencia técnica pública (quinta ronda de ajustes).
+Armado el 11 dic 2026 con el diseño central: el instituto paga la asistencia técnica y la línea financia la obra (sexta ronda de ajustes).
 
 Qué hay
 - mejoramiento.zip   la app completa: index.html, css/, js/ e img/. No lleva tests, tools ni datos fuente.

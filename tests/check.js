@@ -13,7 +13,8 @@ const near = (name, got, want, tol) => {
   console.log(`${ok ? 'ok  ' : 'FALLA'} ${name}: ${got.toFixed(2)} (esperado ${want} ± ${tol})`);
 };
 
-// Motor: escenario por defecto (USD). Calibración del 8 dic 2026: la obra sale del catálogo (USD 643 + 469, honorarios 12%).
+// Modelo puro (USD), sin el envoltorio del motor: equivale a la asistencia técnica a cargo de la línea.
+// Obra del catálogo desde el 8 dic 2026 (USD 643 + 469, honorarios 12%). El diseño central (asistencia pública) se prueba más abajo.
 near('obra inicial del catálogo, materiales y mano de obra', base.mat + base.mo, 643 + 469, 0);
 const r = modelo.port(base);
 near('cuota / ingreso', r.ratio * 100, 12.3, .2);
@@ -42,16 +43,13 @@ const senHit = modelo.umbral(base, q => { const X = modelo.port(q); return model
 near('mora base desde la que pierde el senior', senHit, 12.8, .5);
 near('mora base desde la que la línea pierde', modelo.umbral(base, q => modelo.port(q).res < 0), 3.7, .3);
 
-// Título de la matriz mora × inflación: desde qué mora base la línea pierde, con el aporte si hay (motor.js, #gridTitle)
+// Umbral de la línea sin aporte (modelo puro): desde qué mora base pierde
 const corte = (p, infl) => modelo.umbral({ ...p, infl }, q => modelo.port(q).res < 0);
-near('matriz: la línea pierde desde, valores iniciales', corte(base, base.infl), 3.7, .3);
-near('matriz: con la inflación duplicada (UVA casi no cambia)', corte(base, base.infl * 2), 3.7, .3);
-near('matriz: escenario Con asistencia técnica pública', corte({ ...base, ...D.PRE['Con asistencia técnica pública'] }, base.infl), 17.3, .3);
-near('matriz: escenario Escala provincial', corte({ ...base, ...D.PRE['Escala provincial'] }, base.infl), 11.4, .3);
-near('matriz: escenario Con operador y seguro', corte({ ...base, ...D.PRE['Con operador y seguro'] }, base.infl), 11.2, .3);
+near('sin aporte: la línea pierde desde, valores iniciales', corte(base, base.infl), 3.7, .3);
+near('sin aporte: con la inflación duplicada (UVA casi no cambia)', corte(base, base.infl * 2), 3.7, .3);
 const fijos = { ...base, idx: 'pesos' };
-near('matriz: pesos fijos, inflación actual', corte(fijos, base.infl), 1.1, .3);
-near('matriz: pesos fijos con la inflación duplicada (pierde aun sin mora)', corte(fijos, base.infl * 2), 0, .3);
+near('sin aporte: pesos fijos, inflación actual', corte(fijos, base.infl), 1.1, .3);
+near('sin aporte: pesos fijos con la inflación duplicada (pierde aun sin mora)', corte(fijos, base.infl * 2), 0, .3);
 
 // Suelo: regularización negociada (USD)
 const SU = datos.suelo, sq = { ...Object.fromEntries(SU.F.map(f => [f.id, f.v])), ...SU.extra }, z = modelo.suelo(sq);
@@ -196,36 +194,44 @@ ok('censo: más déficit constructivo sube al barrio en el ranking', pcen.filas[
   ok('cartera: las 682 familias de El Molino son 80 créditos por año', T.porAnio(682) === 80);
   T.vincular('terr', 3572, 'los 20 primeros barrios de Las Heras');
   const Rlh = c3.Zen.modelo.port(P);
-  ok('cartera: 3.572 familias son 417 créditos por año y no cubren la estructura central (pide 930)', P.N === 417 && Rlh.be === 930);
+  ok(`cartera: 3.572 familias son 417 créditos por año; con la asistencia pública cubren la estructura (mínimo ${T.minN()}); a cargo de la línea, no (${Rlh.be})`, P.N === 417 && P.at === 'pub' && T.minN() === 346 && Rlh.be === 930);
   ok('cartera: vinculada mientras N sea la conversión', T.vinculada('terr', 3572));
   P.N = 500;
   ok('cartera: editar N a mano suelta el vínculo', !T.vinculada('terr', 3572));
   ok('cartera: un barrio chico da al menos un crédito por año', T.porAnio(1) === 1);
 }
 
-// Presets y palancas con la calibración del catálogo (en pesos, al tipo de cambio inicial)
+// Diseño central (11 dic 2026): el instituto paga la asistencia técnica y la línea financia la obra.
+// Todo pasa por el envoltorio del motor (prueba.port): tecPub = ceil(N / otec) × (stec + ctec) entra como aporte. En pesos al tipo de cambio inicial.
 {
   const c5 = { console, localStorage: { getItem: () => null, setItem() {} } }; c5.window = c5; vm.createContext(c5);
   for (const f of ['js/datos.js', 'js/modelo.js', 'js/motor.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '..', f), 'utf8'), c5);
   const T = c5.Zen.motor.prueba, M5 = c5.Zen.modelo, ars = (v, P) => Math.round(v * P.tc), d1 = x => Math.round(x * 10) / 10;
-  const res = (k, want) => { const P = T.preset(k), R = M5.port(P); return [Math.round(R.res * P.tc), Math.round(R.perLoan * P.tc), P]; };
-  const umb = k => d1(M5.umbral(T.preset(k), q => M5.port(q).res < 0));
-  let [rs, pl, P] = res('Piloto provincial'), L = T.palancas();
-  ok(`Piloto provincial: la obra inicial es la del catálogo (USD ${P.mat} + ${P.mo}, honorarios ${P.hon}%)`, P.mat === 643 && P.mo === 469 && P.hon === 12);
-  ok(`Piloto provincial: resultado −$ 49.492.190 y −$ 82.487 por crédito (${rs}, ${pl})`, rs === -49492190 && pl === -82487);
-  ok(`Piloto provincial, palancas: 930 créditos, obra $ 2.210.126, tasa 2,1%, 100 obras por técnico (${L.be}, ${ars(L.obraHon, P)}, ${L.ta && L.ta.toFixed(3)}, ${L.otec})`, L.pierde && L.be === 930 && ars(L.obraHon, P) === 2210126 && d1(L.ta) === 2.1 && L.otec === 100);
-  ok(`Piloto provincial, palancas: aporte de $ 82.487 por crédito (${ars(L.aporte, P)})`, ars(L.aporte, P) === 82487);
-  ok(`Piloto provincial: la línea pierde desde 3,7% de mora base (${umb('Piloto provincial')})`, umb('Piloto provincial') === 3.7);
-  [rs, pl, P] = res('Con asistencia técnica pública'); L = T.palancas();
-  ok(`Con asistencia técnica pública: aporte de USD 98.000 por año y resultado +$ 102.407.810 (${P.sub}, ${rs})`, P.sub === 98000 && rs === 102407810);
-  ok(`Con asistencia técnica pública: el aporte cubre la estructura, mínimo de créditos "Cualquiera" (sub ${P.sub} ≥ fijo ${P.fijo}, be ${L.be})`, !L.pierde && P.sub >= P.fijo && L.be === 1);
-  ok(`Con asistencia técnica pública: pierde desde 17,3% de mora base (${umb('Con asistencia técnica pública')})`, umb('Con asistencia técnica pública') === 17.3);
-  [rs] = res('Escala provincial');
-  ok(`Escala provincial: +$ 254.278.067 y pierde desde 11,4% (${rs}, ${umb('Escala provincial')})`, rs === 254278067 && umb('Escala provincial') === 11.4);
-  [rs] = res('Con operador y seguro');
-  ok(`Con operador y seguro: +$ 19.008.372 y pierde desde 11,2% (${rs}, ${umb('Con operador y seguro')})`, rs === 19008372 && umb('Con operador y seguro') === 11.2);
-  T.preset('Tasa social'); L = T.palancas();
-  ok('palancas con "Tasa social": ningún volumen cierra (No llega)', L.pierde && L.be === null);
+  const ciclo = X => { const k = X.n / 12, rec = X.N * X.recv * k, g = Math.max(0, -X.res * k + rec); return [g, Math.min(rec, g)]; };
+  const esc = k => {
+    const P = T.preset(k), R = T.port(), ap = T.tecPub() + (P.sub || 0);
+    return { P, R, res: ars(R.res, P), ap: ars(ap, P), min: T.minN(), pal: T.palancas(),
+      umb: d1(M5.umbral(P, q => T.port(q).res < 0)),
+      sen: d1(M5.umbral(P, q => { const X = T.port(q); return M5.cascada(X, ...ciclo(X), 'prorata', 'prorata').net.sen > 1e-6; })),
+      x: ap ? d1(R.obra * R.N / ap) : null, dir: ap ? Math.floor(ap / R.P) : null };
+  };
+  const nombres = Object.keys(c5.Zen.datos.motor.PRE);
+  ok(`presets en orden, sin "Con asistencia técnica pública" (${nombres.join(', ')})`, nombres.join('|') === 'Piloto con asistencia pública|Técnicos más productivos|Escala provincial|Estrés tipo 2024|Con operador y seguro|Sin capital subordinado|Asistencia a cargo de la línea|Tasa social');
+  let e = esc('Piloto con asistencia pública');
+  ok(`Piloto con asistencia pública: asistencia a cargo del instituto y obra del catálogo (${e.P.at}, USD ${e.P.mat} + ${e.P.mo})`, e.P.at === 'pub' && e.P.mat === 643 && e.P.mo === 469 && e.P.hon === 12);
+  ok(`Piloto con asistencia pública: +$ 102.407.810 por año con un aporte de $ 151.900.000 (${e.res}, ${e.ap})`, e.res === 102407810 && e.ap === 151900000);
+  ok(`Piloto con asistencia pública: mínimo 346 créditos, recalculando el aporte (${e.min}, palancas ${e.pal.be})`, e.min === 346 && e.pal.be === 346 && !e.pal.pierde);
+  ok(`Piloto con asistencia pública: la línea pierde desde 17,3% y el senior desde 21,5% (${e.umb}, ${e.sen})`, e.umb === 17.3 && e.sen === 21.5);
+  ok(`Piloto con asistencia pública: $ 6,8 de obra por $ 1 público; el aporte como subsidio directo alcanza para 78 familias (${e.x}, ${e.dir})`, e.x === 6.8 && e.dir === 78);
+  e = esc('Técnicos más productivos');
+  ok(`Técnicos más productivos: aporte de $ 91.140.000 y $ 11,3 de obra por $ 1 (${e.ap}, ${e.x})`, e.ap === 91140000 && e.x === 11.3);
+  e = esc('Escala provincial');
+  ok(`Escala provincial: +$ 1.272.008.067, pierde desde 25,9%, mínimo 844 (${e.res}, ${e.umb}, ${e.min})`, e.res === 1272008067 && e.umb === 25.9 && e.min === 844);
+  e = esc('Asistencia a cargo de la línea');
+  ok(`Asistencia a cargo de la línea: −$ 49.492.190, sin aporte, mínimo 930 (${e.res}, ${e.ap}, ${e.pal.be})`, e.res === -49492190 && e.ap === 0 && e.pal.pierde && e.pal.be === 930);
+  ok(`Asistencia a cargo de la línea, palancas: obra $ 2.210.126, tasa 2,1%, 100 obras por técnico, aporte $ 82.487 (${ars(e.pal.obraHon, e.P)}, ${e.pal.ta && e.pal.ta.toFixed(3)}, ${e.pal.otec}, ${ars(e.pal.aporte, e.P)})`, ars(e.pal.obraHon, e.P) === 2210126 && d1(e.pal.ta) === 2.1 && e.pal.otec === 100 && ars(e.pal.aporte, e.P) === 82487);
+  e = esc('Tasa social');
+  ok(`Tasa social: aun con la asistencia pública pierde, pide ${e.min} créditos`, e.pal.pierde && e.min === 3819);
 }
 
 // Dinámica del suelo: tools/dinamica.js con un CSV de prueba en una carpeta temporal (no toca js/)

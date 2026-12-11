@@ -59,14 +59,15 @@ Zen.datos = {
       { v: 36, n: 'IPV Mendoza, cartera general', d: '16.989 créditos, 2025' }
     ],
     PRE: {
-      'Piloto provincial': {},
+      // El diseño central: el instituto paga la asistencia técnica (at = 'pub', valor por defecto) y la línea financia la obra.
+      'Piloto con asistencia pública': {},
+      'Técnicos más productivos': { otec: 100 },
       'Escala provincial': { N: 4000, fijo: 220000 },
-      // El instituto paga la asistencia técnica: 10 técnicos para 600 obras (60 por técnico), con su capacitación.
-      'Con asistencia técnica pública': { sub: Math.ceil(600 / 60) * (9000 + 800) },
-      'Tasa social': { tasa: .6 },
       'Estrés tipo 2024': { infl: 200, pact: 120, rez: 5, pd: 12 },
+      'Con operador y seguro': { op: 'ext', seg: 'si' },
       'Sin capital subordinado': { fil: 0, pub: 0, sen: 10 },
-      'Con operador y seguro': { op: 'ext', seg: 'si' }
+      'Asistencia a cargo de la línea': { at: 'linea' },
+      'Tasa social': { tasa: .6 }
     }
   },
 
